@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CoreController;
 use App\Http\Controllers\DashboardController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['middleware' => ['guest']], function () {
@@ -21,4 +22,14 @@ Route::group(['middleware' => ['auth:web']], function () {
     Route::get('/chart-data/pie', [DashboardController::class, 'getPieChartData'])->name('chart.data.pie');
 
     Route::get('/manage-expenses', [CoreController::class, 'expense_page'])->name('expense.manage');
+});
+
+Route::post('/push/subscribe', function (Request $request) {
+    $request->user()->updatePushSubscription(
+        $request->input('endpoint'),
+        $request->input('keys.p256dh'),
+        $request->input('keys.auth')
+    );
+
+    return response()->json(['success' => true]);
 });

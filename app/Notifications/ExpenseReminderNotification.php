@@ -8,6 +8,8 @@ use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushChannel;
+use NotificationChannels\WebPush\WebPushMessage;
 
 class ExpenseReminderNotification extends Notification implements ShouldQueue
 {
@@ -32,7 +34,7 @@ class ExpenseReminderNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database',WebPushChannel::class];
     }
 
     /**
@@ -47,5 +49,14 @@ class ExpenseReminderNotification extends Notification implements ShouldQueue
             'type' => $this->type->value,
             'timestamp' => Carbon::now()->setTimezone(config('app.timezone')),
         ];
+    }
+
+    public function toWebPush($notifiable, $notification)
+    {
+        return (new WebPushMessage)
+            ->title('Expense Reminder')
+            ->icon('/icon.png') // Path to your notification icon
+            ->body('Hello, do not forget to log your expenses!')
+            ->action('Manage Expenses', route('expense.manage'));
     }
 }
