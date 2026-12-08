@@ -1,115 +1,110 @@
-<div class="mx-auto mt-2">
-    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4">
-        <h2 class="text-md font-bold mb-2 sm:mb-0">Recurring Expenses</h2>
+<div>
+    <x-page-header title="Recurring expenses" subtitle="Bills and subscriptions that are recorded for you automatically.">
+        <x-slot:actions>
+            <x-button variant="secondary" icon="fa-file-export" wire:click="$dispatch('open-recurring-export')">Export</x-button>
+            <x-button icon="fa-plus" wire:click="$dispatch('open-recurring-form')" class="hidden sm:inline-flex">Add recurring</x-button>
+        </x-slot:actions>
+    </x-page-header>
 
-        <div class="flex items-center space-x-2">
-            <!-- Category Filter -->
-            <select wire:model.live="categoryFilter"
-                    class="w-full px-1.5 py-0.5 bg-gray-800 text-sm border rounded  border-gray-500 focus:outline-none
-                              focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                <option value="all">All Categories</option>
-                @foreach($categories as $category)
-                    <option value="{{ $category->value }}">{{ ucfirst($category->value) }}</option>
-                @endforeach
-            </select>
-
-            <!-- Frequency Filter -->
-            <select wire:model.live="frequencyFilter"
-                    class="w-full px-1.5 py-0.5 bg-gray-800 text-sm border rounded  border-gray-500 focus:outline-none
-                              focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                <option value="all">All Frequencies</option>
-                @foreach($frequencies as $freq)
-                    <option value="{{ $freq->value }}">{{ ucfirst($freq->value) }}</option>
-                @endforeach
-            </select>
-
-            <button wire:click="$dispatch('open-recurring-export')"
-                    class="bg-green-400 hover:bg-green-600 text-white text-sm px-1.5 py-0.5 rounded ml-1">
-                Export
-            </button>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1">
-        @forelse($recurringExpenses as $recurringExpense)
-            <div class="p-2 shadow-md rounded bg-gray-700 hover:bg-gray-600">
-                <div class="flex justify-between mb-1">
-                    <div class="flex items-center gap-x-1">
-                        @if($recurringExpense->is_active)
-                            <span class="relative flex h-3 w-3">
-                                <span
-                                    class="animate-ping absolute inline-flex h-full w-full rounded-full {{ get_category_color($recurringExpense->category)[0] }} opacity-75"></span>
-                                <span
-                                    class="relative inline-flex rounded-full h-3 w-3 {{ get_category_color($recurringExpense->category)[1] }}"></span>
-                            </span>
-                        @else
-                            <span
-                                class="w-3 h-3 rounded-full {{ get_category_color($recurringExpense->category)[0] }}"></span>
-                        @endif
-                        <h2 class="font-semibold text-sm">{{ $recurringExpense->name }}</h2>
-                    </div>
-                    <div class="flex items-center gap-x-1">
-                        <p class="text-gray-300 text-xs">
-                            <i class="fas fa-sync-alt text-green-400"></i>
-                            {{ ucfirst($recurringExpense->frequency->value) }}
-                        </p>
-                        |
-                        <p class="text-xs">
-                            <i class="fas fa-clock text-blue-400"></i>
-                            {{ $recurringExpense->next_process_at?->format('jS M Y h:i A') }}
-                        </p>
-                    </div>
-                </div>
-
-                <hr class="mt-1 mb-1 border-gray-600">
-
-                <div class="flex text-gray-400 items-center">
-                    <p class="text-xs mt-1 mb-1 mr-1">
-                        <i class="fas fa-folder-open text-yellow-400"></i>
-                        {{ ucfirst($recurringExpense->category->value) }}
-                    </p>
-                    |
-                    <p class="text-xs mt-1 mb-1 ml-1 mr-1">
-                        <i class="fas fa-money-bill-wave text-green-600"></i>
-                        KES {{ number_format($recurringExpense->amount, 2) }}
-                    </p>
-                    |
-                    <p class="text-xs mt-1 mb-1 mr-1 ml-1">
-                        <i class="fas fa-calendar-alt text-orange-400"></i>
-                        {{ $recurringExpense->start_date->format('D, d M Y h:i A') }}
-                    </p>
-                </div>
-
-                <!-- Content -->
-                <p class="text-sm">{{ $recurringExpense->notes }}</p>
-
-                <!-- Actions -->
-                <div class="mt-2 text-sm flex justify-end">
-                    <button wire:click="$dispatch('show-recurring-details', { recurringExpenseId: {{ $recurringExpense->id }} })"
-                            class="text-green-500 hover:underline">
-                        View
-                    </button>
-
-                    <button wire:click="$dispatch('open-recurring-form', { recurringExpenseId: {{ $recurringExpense->id }} })"
-                            class="text-blue-500 ml-1 hover:underline">
-                        Edit
-                    </button>
-
-                    <button wire:click="$dispatch('confirm-toggle-recurring', { recurringExpenseId: {{ $recurringExpense->id }} })"
-                            class="ml-1 hover:underline {{ $recurringExpense->is_active ? 'text-orange-500' : 'text-green-500' }}">
-                        {{ $recurringExpense->is_active ? 'Stop' : 'Resume' }}
-                    </button>
-
-                    <button
-                        wire:click="$dispatch('confirm-delete-recurring', { recurringExpenseId: {{ $recurringExpense->id }} })"
-                        class="ml-1 hover:underline text-red-600"
-                    >
-                        Delete
-                    </button>
-                </div>
+    <!-- Filters -->
+    <x-card class="mb-4">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div class="sm:col-span-2">
+                <label for="recurring-search" class="sr-only">Search recurring expenses</label>
+                <x-input id="recurring-search" icon="fa-search" type="search" wire:model.live.debounce.500ms="search"
+                         autocomplete="off" placeholder="Search by name or notes"/>
             </div>
-        @empty
-            <p>No recurring expenses found</p>
-        @endforelse
+            <div>
+                <label for="recurring-category" class="sr-only">Category</label>
+                <x-select id="recurring-category" wire:model.live="categoryFilter">
+                    <option value="all">All categories</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->value }}">{{ ucfirst($category->value) }}</option>
+                    @endforeach
+                </x-select>
+            </div>
+            <div>
+                <label for="recurring-frequency" class="sr-only">Frequency</label>
+                <x-select id="recurring-frequency" wire:model.live="frequencyFilter">
+                    <option value="all">All frequencies</option>
+                    @foreach($frequencies as $freq)
+                        <option value="{{ $freq->value }}">{{ ucfirst($freq->value) }}</option>
+                    @endforeach
+                </x-select>
+            </div>
+        </div>
+    </x-card>
+
+    <x-skeleton wire:loading.grid wire:target="search, categoryFilter, frequencyFilter, clearFilters" class="hidden" :count="6"/>
+
+    <div wire:loading.remove wire:target="search, categoryFilter, frequencyFilter, clearFilters">
+        @if(count($recurringExpenses))
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach(collect($recurringExpenses)->take($visible) as $recurringExpense)
+                    <x-card compact wire:key="recurring-{{ $recurringExpense->id }}" class="flex flex-col transition hover:bg-gray-50 dark:hover:bg-gray-700/60">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex min-w-0 items-center gap-1.5">
+                                <x-status-dot :color="get_category_color($recurringExpense->category)[1]" :pulse="$recurringExpense->is_active"/>
+                                <h3 class="truncate text-sm font-semibold">{{ $recurringExpense->name }}</h3>
+                            </div>
+                            <x-money :amount="$recurringExpense->amount" class="shrink-0 text-sm font-semibold"/>
+                        </div>
+
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                            {{ ucfirst($recurringExpense->category->value) }} · {{ ucfirst($recurringExpense->frequency->value) }}
+                            · <span @class(['font-medium', 'text-green-700 dark:text-green-400' => $recurringExpense->is_active])>{{ $recurringExpense->is_active ? 'Active' : 'Paused' }}</span>
+                        </p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                            <i class="fas fa-clock mr-0.5" aria-hidden="true"></i>
+                            @if($recurringExpense->is_active && $recurringExpense->next_process_at)
+                                Next {{ format_datetime($recurringExpense->next_process_at) }}
+                            @else
+                                Not scheduled
+                            @endif
+                        </p>
+
+                        @if($recurringExpense->notes)
+                            <p class="mt-1 line-clamp-2 text-xs text-gray-600 dark:text-gray-300">{{ $recurringExpense->notes }}</p>
+                        @endif
+
+                        <div class="mt-auto flex justify-end gap-0.5 pt-1">
+                            <x-button size="xs" variant="ghost"
+                                      wire:click="$dispatch('show-recurring-details', { recurringExpenseId: {{ $recurringExpense->id }} })"
+                                      aria-label="View {{ $recurringExpense->name }}">View</x-button>
+                            <x-button size="xs" variant="ghost"
+                                      wire:click="$dispatch('open-recurring-form', { recurringExpenseId: {{ $recurringExpense->id }} })"
+                                      aria-label="Edit {{ $recurringExpense->name }}">Edit</x-button>
+                            <x-button size="xs" variant="ghost" class="{{ $recurringExpense->is_active ? '!text-orange-600 dark:!text-orange-400' : '!text-green-700 dark:!text-green-400' }}"
+                                      wire:click="$dispatch('confirm-toggle-recurring', { recurringExpenseId: {{ $recurringExpense->id }} })"
+                                      aria-label="{{ $recurringExpense->is_active ? 'Pause' : 'Resume' }} {{ $recurringExpense->name }}">
+                                {{ $recurringExpense->is_active ? 'Pause' : 'Resume' }}
+                            </x-button>
+                            <x-button size="xs" variant="ghost" class="!text-red-600 dark:!text-red-400"
+                                      wire:click="$dispatch('confirm-delete-recurring', { recurringExpenseId: {{ $recurringExpense->id }} })"
+                                      aria-label="Delete {{ $recurringExpense->name }}">Delete</x-button>
+                        </div>
+                    </x-card>
+                @endforeach
+            </div>
+
+            @if(count($recurringExpenses) > $visible)
+                <div class="mt-4 text-center">
+                    <x-button variant="secondary" wire:click="loadMore" target="loadMore">
+                        Load more
+                        <span class="text-xs text-gray-500 dark:text-gray-400">({{ $visible }} of {{ count($recurringExpenses) }})</span>
+                    </x-button>
+                </div>
+            @endif
+        @elseif($search || $categoryFilter !== 'all' || $frequencyFilter !== 'all')
+            <x-empty-state icon="fa-search" title="No matching recurring expenses"
+                           description="Nothing matches your search or filters. Try widening them.">
+                <x-button variant="secondary" wire:click="clearFilters" target="clearFilters">Clear filters</x-button>
+            </x-empty-state>
+        @else
+            <x-empty-state icon="fa-sync-alt" title="No recurring expenses yet"
+                           description="Add rent, subscriptions or other regular costs and they'll be recorded automatically.">
+                <x-button icon="fa-plus" wire:click="$dispatch('open-recurring-form')">Add recurring expense</x-button>
+            </x-empty-state>
+        @endif
     </div>
 </div>

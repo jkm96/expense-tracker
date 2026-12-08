@@ -80,6 +80,17 @@ return [
 
     'locale' => env('APP_LOCALE', 'en'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Display Currency
+    |--------------------------------------------------------------------------
+    |
+    | Currency code shown next to every amount in the UI (see money()).
+    |
+    */
+
+    'currency' => env('APP_CURRENCY', 'KES'),
+
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),

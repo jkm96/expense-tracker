@@ -19,6 +19,7 @@ class DashboardManager extends Component
         return view('livewire.core.dashboard-manager', $result->data ?? [
             'totalExpenses' => 0,
             'monthlyTotal' => 0,
+            'lastMonthTotal' => 0,
             'currentMonth' => now()->format('F'),
             'yearlyTotal' => 0,
             'topCategory' => null,

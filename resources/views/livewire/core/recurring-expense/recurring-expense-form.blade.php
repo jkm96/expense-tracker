@@ -1,129 +1,90 @@
 <div>
-    <!-- Floating Add Button -->
-    <button wire:click="open"
-            class="fixed bottom-16 right-4 bg-green-400 hover:bg-green-700 text-white w-14 h-14 flex items-center justify-center rounded-full shadow-lg transition">
-        <i class="fas fa-plus text-xl"></i>
+    <!-- Floating add button (mobile; the page header has one on larger screens) -->
+    <button type="button" wire:click="open"
+            class="fixed bottom-6 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg transition hover:bg-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:hidden"
+            style="margin-bottom: env(safe-area-inset-bottom)"
+            aria-label="Add recurring expense">
+        <i class="fas fa-plus text-xl" aria-hidden="true"></i>
     </button>
 
-    <!-- Expense Form (Modal Style) -->
-    @if ($showForm)
-        <div wire:click.self="close"
-             class="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center z-50">
-            <div
-                class="max-h-[400px] overflow-y-auto bg-gray-700 rounded-lg shadow-lg w-96 p-3 md:mr-0 md:ml-0 mr-1 ml-1">
-                <h2 class="text-lg font-bold mb-4">{{ $recurring_expense_id ? 'Edit Recurring Expense' : 'Add Recurring Expense' }}</h2>
+    <x-modal wire:model="showForm" close="close" max-width="lg"
+             :title="$recurring_expense_id ? 'Edit recurring expense' : 'Add recurring expense'">
+        <form id="recurring-form" wire:submit="save" class="space-y-4">
+            <x-form-field label="Name" for="recurring-name" error="name" required>
+                <x-input id="recurring-name" wire:model="name" placeholder="e.g. Rent" autocomplete="off"/>
+            </x-form-field>
 
-                <form wire:submit.prevent="save" class="space-y-3">
-                    <div class="mb-4">
-                        <input type="text" wire:model="name" placeholder="Expense Name"
-                               class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                        @error('name') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <x-form-field :label="'Amount (' . \App\Utils\Helpers\Money::currency() . ')'" for="recurring-amount" error="amount" required>
+                    <x-input id="recurring-amount" type="number" step="0.01" min="0" inputmode="decimal" wire:model="amount" placeholder="0.00"/>
+                </x-form-field>
 
-                    <div class="mb-4">
-                        <input type="number" wire:model="amount" placeholder="Amount"
-                               class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                        @error('amount') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div class="mb-4">
-                        <select wire:model="category"
-                                class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                            <option value="">Select Category</option>
-                            @foreach($categories as $category)
-                                <option value="{{ $category->value }}">{{ ucfirst($category->value) }}</option>
-                            @endforeach
-                        </select>
-                        @error('category') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div class="mb-4">
-                        <input type="datetime-local" wire:model="start_date" placeholder="Start date"
-                               class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                        <p class="text-xs text-gray-400">Select the starting date for the recurring expense.</p>
-                        @error('start_date') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div class="mb-2">
-                        <select id="frequency" wire:model.live="frequency" required
-                                class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                            <option value="">Select Frequency</option>
-                            @foreach($frequencies as $freq)
-                                <option value="{{ $freq->value }}">{{ ucfirst($freq->value) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <!-- Show when Daily is selected -->
-                    @if($frequency == 'daily')
-                        <div class="mb-2">
-                            <label class="text-xs text-gray-400">Select Days:</label>
-                            <div class="grid grid-cols-7 gap-2 justify-center">
-                                @foreach($daysOfWeek as $key => $day)
-                                    <label class="flex flex-col items-center space-y-1">
-                                        <input type="checkbox" wire:model="days" value="{{ $key }}"
-                                               class="rounded-full w-3 h-3 text-blue-500 border-gray-400 focus:ring-2 focus:ring-blue-300">
-                                        <span class="text-xs">{{ ucfirst($key) }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
-                            @error('days') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                        </div>
-                    @endif
-
-                    <!-- Show when Weekly is selected -->
-                    @if($frequency === 'weekly')
-                        <div class="mb-2">
-                            <label class="text-xs text-gray-400">Select Day:</label>
-                            <select wire:model="dayOfWeek"
-                                    class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                                <option value="">Select a Day</option>
-                                @foreach($daysOfWeek as $key => $day)
-                                    <option value="{{ strtolower($day) }}">{{ $day }}</option>
-                                @endforeach
-                            </select>
-                            @error('dayOfWeek') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                        </div>
-                    @endif
-
-                    <!-- Show when Monthly is selected -->
-                    @if($frequency === 'monthly')
-                        <div class="mb-2">
-                            <label class="text-xs text-gray-400">Select Date:</label>
-                            <input type="datetime-local" wire:model="dayOfMonth" placeholder="Select date"
-                                   class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                            @error('dayOfMonth') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                        </div>
-                    @endif
-
-                    <div class="flex justify-between">
-                        <button type="button" wire:click="close"
-                                class="bg-red-600 text-white text-sm px-2 py-1 rounded shadow hover:bg-red-500 transition">
-                            Cancel
-                        </button>
-
-                        <button type="submit"
-                                class="bg-green-500 text-white text-sm px-2 py-1 rounded shadow hover:bg-green-600 transition">
-                            {{ $recurring_expense_id ? 'Update' : 'Add' }}
-                        </button>
-                    </div>
-                </form>
+                <x-form-field label="Category" for="recurring-category-input" error="category" required>
+                    <x-select id="recurring-category-input" wire:model="category">
+                        <option value="">Select a category</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->value }}">{{ ucfirst($category->value) }}</option>
+                        @endforeach
+                    </x-select>
+                </x-form-field>
             </div>
-        </div>
-    @endif
 
-    @script
-    <script>
-        $(document).ready(function () {
-            let recurringFormState = JSON.parse(localStorage.getItem('showRecurringForm'));
-            if (recurringFormState && recurringFormState.showForm === true) {
-                $wire.dispatch('open-recurring-form', {recurringExpenseId: recurringFormState.recurringExpenseId ?? null});
-            }
-        });
+            <x-form-field label="Start date" for="recurring-start" error="start_date" hint="When the recurring expense begins." required>
+                <x-input id="recurring-start" type="datetime-local" wire:model="start_date"/>
+            </x-form-field>
 
-        $wire.on('recurring-form-updated', (event) => {
-            localStorage.setItem('showRecurringForm', JSON.stringify(event.details));
-        });
-    </script>
-    @endscript
+            <!-- Schedule -->
+            <fieldset class="rounded border border-gray-200 p-3 dark:border-gray-700">
+                <legend class="px-1 text-sm font-medium">Schedule</legend>
+
+                <x-form-field label="Frequency" for="recurring-frequency-input" error="frequency" required>
+                    <x-select id="recurring-frequency-input" wire:model.live="frequency">
+                        <option value="">Select a frequency</option>
+                        @foreach($frequencies as $freq)
+                            <option value="{{ $freq->value }}">{{ ucfirst($freq->value) }}</option>
+                        @endforeach
+                    </x-select>
+                </x-form-field>
+
+                @if($frequency === 'daily')
+                    <fieldset class="mt-4">
+                        <legend class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-200">Days</legend>
+                        <div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                            @foreach($daysOfWeek as $key => $day)
+                                <label class="flex cursor-pointer items-center justify-center gap-1.5 rounded border border-gray-300 px-2 py-1.5 text-xs font-medium has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700 dark:border-gray-600 dark:has-[:checked]:bg-brand-900/30 dark:has-[:checked]:text-brand-300">
+                                    <input type="checkbox" wire:model="days" value="{{ $key }}"
+                                           class="form-checkbox h-3.5 w-3.5 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-900">
+                                    <span title="{{ $day }}">{{ ucfirst($key) }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <x-input-error for="days"/>
+                    </fieldset>
+                @endif
+
+                @if($frequency === 'weekly')
+                    <x-form-field class="mt-4" label="Day of the week" for="recurring-weekday" error="dayOfWeek" required>
+                        <x-select id="recurring-weekday" wire:model="dayOfWeek">
+                            <option value="">Select a day</option>
+                            @foreach($daysOfWeek as $key => $day)
+                                <option value="{{ strtolower($day) }}">{{ $day }}</option>
+                            @endforeach
+                        </x-select>
+                    </x-form-field>
+                @endif
+
+                @if($frequency === 'monthly')
+                    <x-form-field class="mt-4" label="Day and time each month" for="recurring-monthday" error="dayOfMonth"
+                                  hint="The day of the month and time this expense is recorded." required>
+                        <x-input id="recurring-monthday" type="datetime-local" wire:model="dayOfMonth"/>
+                    </x-form-field>
+                @endif
+            </fieldset>
+        </form>
+
+        <x-slot:footer>
+            <x-button variant="secondary" wire:click="close">Cancel</x-button>
+            <x-button type="submit" form="recurring-form" target="save">{{ $recurring_expense_id ? 'Save changes' : 'Add recurring expense' }}</x-button>
+        </x-slot:footer>
+    </x-modal>
 </div>

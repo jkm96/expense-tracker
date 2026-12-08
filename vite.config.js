@@ -1,8 +1,11 @@
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 import laravel from 'laravel-vite-plugin';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({mode}) => {
+    const env = loadEnv(mode, process.cwd(), '');
     const isDevelopment = mode === 'development';
+    const devHost = env.VITE_DEV_HOST || 'localhost';
+    const appOrigin = env.VITE_DEV_APP_ORIGIN || env.APP_URL || 'http://localhost:8003';
 
     return {
         plugins: [
@@ -13,16 +16,16 @@ export default defineConfig(({ mode }) => {
         ],
         ...(isDevelopment && {
             server: {
-                host: '192.168.100.9',
+                host: devHost,
                 port: 5173,
                 strictPort: true,
                 cors: {
-                    origin: ['http://192.168.100.9:8003'], // allow only Laravel dev server
+                    origin: [appOrigin], // allow only the Laravel dev server
                     methods: ['GET', 'HEAD', 'OPTIONS'],
                     credentials: true,
                 },
                 hmr: {
-                    host: '192.168.100.9',
+                    host: devHost,
                 },
             },
         }),

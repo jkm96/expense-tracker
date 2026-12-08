@@ -97,4 +97,17 @@ class ExpenseServiceTest extends TestCase
         $this->assertSame(['Bus'], $byCategory->data->pluck('name')->all());
         $this->assertSame(['Lunch'], $bySearch->data->pluck('name')->all());
     }
+
+    public function test_paginate_filters_by_date_range_and_sorts_oldest_first(): void
+    {
+        Expense::factory()->for($this->user)->create(['name' => 'Early', 'date' => '2026-11-01']);
+        Expense::factory()->for($this->user)->create(['name' => 'Middle', 'date' => '2026-11-15']);
+        Expense::factory()->for($this->user)->create(['name' => 'Late', 'date' => '2026-12-01']);
+
+        $ranged = $this->service->paginateForUser($this->user->id, ['from' => '2026-11-10', 'to' => '2026-12-01']);
+        $oldestFirst = $this->service->paginateForUser($this->user->id, ['sort' => 'oldest']);
+
+        $this->assertSame(['Late', 'Middle'], $ranged->data->pluck('name')->all());
+        $this->assertSame(['Early', 'Middle', 'Late'], $oldestFirst->data->pluck('name')->all());
+    }
 }

@@ -1,9 +1,27 @@
 <?php
+
 namespace App\Utils\Helpers;
+
 use Carbon\Carbon;
+use DateTimeInterface;
 
 class DateHelper
 {
+    public const DATE_FORMAT = 'D, j M Y';
+    public const DATETIME_FORMAT = 'D, j M Y, g:i A';
+
+    /** "Mon, 8 Dec 2026", or an empty string for null. */
+    public static function date(DateTimeInterface|string|null $value): string
+    {
+        return $value ? Carbon::parse($value)->format(self::DATE_FORMAT) : '';
+    }
+
+    /** "Mon, 8 Dec 2026, 2:00 PM", or an empty string for null. */
+    public static function dateTime(DateTimeInterface|string|null $value): string
+    {
+        return $value ? Carbon::parse($value)->format(self::DATETIME_FORMAT) : '';
+    }
+
     public static function formatTimestamp($time)
     {
         $time = Carbon::parse($time); // Ensure it's a Carbon instance

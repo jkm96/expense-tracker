@@ -57,7 +57,6 @@ class ExpenseForm extends Component
         }
 
         $this->showForm = true;
-        $this->dispatchFormState();
     }
 
     public function save(): void
@@ -91,16 +90,7 @@ class ExpenseForm extends Component
     public function close(): void
     {
         $this->showForm = false;
-        $this->dispatchFormState();
         $this->resetFields();
-    }
-
-    private function dispatchFormState(): void
-    {
-        $this->dispatch(AppEventListener::EXPENSE_FORM, details: [
-            'showForm' => $this->showForm,
-            'expenseId' => $this->showForm ? $this->expense_id : null,
-        ]);
     }
 
     private function resetFields(): void

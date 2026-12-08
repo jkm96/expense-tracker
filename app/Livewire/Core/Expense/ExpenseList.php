@@ -29,7 +29,16 @@ class ExpenseList extends Component
     public $categories = [];
     public $filter = 'all';
     public $search;
-    protected $queryString = ['search', 'filter'];
+    public $from;
+    public $to;
+    public $sort = 'newest';
+    protected $queryString = [
+        'search' => ['except' => ''],
+        'filter' => ['except' => 'all'],
+        'from' => ['except' => ''],
+        'to' => ['except' => ''],
+        'sort' => ['except' => 'newest'],
+    ];
 
     protected ExpenseServiceInterface $expenseService;
 
@@ -52,6 +61,24 @@ class ExpenseList extends Component
 
     public function updatedFilter(): void
     {
+        $this->resetAndLoad();
+    }
+
+    public function updated($property): void
+    {
+        if (in_array($property, ['from', 'to', 'sort'], true)) {
+            $this->resetAndLoad();
+        }
+    }
+
+    public function getHasActiveFiltersProperty(): bool
+    {
+        return filled($this->search) || $this->filter !== 'all' || filled($this->from) || filled($this->to);
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset(['search', 'filter', 'from', 'to', 'sort']);
         $this->resetAndLoad();
     }
 
@@ -87,6 +114,9 @@ class ExpenseList extends Component
         $result = $this->expenseService->loadGroupedPage(Auth::id(), [
             'filter' => $this->filter,
             'search' => $this->search,
+            'from' => $this->from ?: null,
+            'to' => $this->to ?: null,
+            'sort' => $this->sort,
             'current_page' => $this->currentPage,
             'per_page' => self::PER_PAGE,
         ], collect($this->expenses));

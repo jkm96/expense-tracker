@@ -1,388 +1,94 @@
 @extends('layouts.app')
 
+@section('title', 'Dashboard')
+
 @section('content')
 
-    <section class="container mx-auto p-2">
+    <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+        <x-page-header title="Dashboard" :subtitle="'Welcome back, ' . auth()->user()->username . '.'"/>
+
         <livewire:core.dashboard-manager/>
 
-        <!-- 🔹 Filters -->
-        <div class="bg-gray-700 p-4 rounded shadow mt-5 flex flex-wrap gap-2 items-end">
-            <!-- View Mode Selection -->
-            <div class="w-full sm:w-auto">
-                <label class="block text-sm">Aggregate</label>
-                <select id="filterType"
-                        class="w-full sm:w-auto p-1 text-sm bg-gray-700 border border-gray-500 rounded
-                        focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                    <option value="monthly" selected>Monthly</option>
-                    <option value="yearly">Yearly</option>
-                </select>
+        @php
+            $fieldClass = \App\View\FormStyles::control() . ' sm:w-auto';
+            $chartColors = \App\Utils\Helpers\CategoryHelper::chartColors();
+        @endphp
+
+        <div x-data="dashboardCharts({
+                routes: {
+                    monthly: @js(route('chart.data.monthly')),
+                    yearly: @js(route('chart.data.yearly')),
+                    pie: @js(route('chart.data.pie')),
+                },
+                colors: @js($chartColors),
+             })">
+            <!-- Filters -->
+            <form @submit.prevent="apply()"
+                  class="mt-4 flex flex-wrap items-end gap-3 rounded bg-white p-3 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
+                <div class="w-full sm:w-auto">
+                    <label for="filterType" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Aggregate</label>
+                    <select id="filterType" x-model="filters.type" class="form-select {{ $fieldClass }}">
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Yearly</option>
+                    </select>
+                </div>
+
+                <div class="w-full sm:w-auto" x-show="filters.type === 'monthly'">
+                    <label for="monthlyFilter" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Month</label>
+                    <input type="month" id="monthlyFilter" x-model="filters.month" class="form-input {{ $fieldClass }}">
+                </div>
+
+                <div class="w-full sm:w-auto" x-show="filters.type === 'yearly'" x-cloak>
+                    <label for="yearlyFilter" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Year</label>
+                    <input type="number" id="yearlyFilter" x-model.number="filters.year" min="2000" max="2099" step="1"
+                           class="form-input {{ $fieldClass }}">
+                </div>
+
+                <button type="submit" :disabled="loading"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60 sm:w-auto">
+                    <i class="fas fa-spinner fa-spin" x-show="loading" x-cloak aria-hidden="true"></i>
+                    Apply
+                </button>
+            </form>
+
+            <!-- Error state -->
+            <div x-show="error" x-cloak role="alert"
+                 class="mt-4 flex items-center justify-between gap-3 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
+                <span x-text="error"></span>
+                <button type="button" @click="fetch()" class="font-semibold underline hover:no-underline">Retry</button>
             </div>
 
-            <!-- Monthly Picker (Initially Visible) -->
-            <div id="monthlyPicker" class="w-full sm:w-auto">
-                <label class="block text-sm">Select Month</label>
-                <input type="month" id="monthlyFilter" class="w-full sm:w-auto p-1 text-sm bg-gray-700 border border-gray-500 rounded
-                focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-            </div>
+            <!-- Charts -->
+            <div class="mb-6 mt-4 grid grid-cols-1 gap-4" :class="isYearly ? '' : 'md:grid-cols-2'" :aria-busy="loading.toString()">
+                <div class="relative rounded bg-white p-3 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
+                    <h2 class="mb-3 flex items-center gap-2 font-semibold">
+                        <i class="fas fa-chart-pie" aria-hidden="true"></i> <span x-text="pieTitle"></span>
+                    </h2>
+                    <div x-ref="pie" x-show="!pieEmpty"></div>
+                    <div x-show="pieEmpty" x-cloak class="flex h-80 flex-col items-center justify-center text-center text-sm text-gray-500 dark:text-gray-400">
+                        <i class="fas fa-folder-open mb-2 text-3xl" aria-hidden="true"></i>
+                        No expenses recorded for this period.
+                    </div>
+                    <div x-show="loading" x-cloak class="absolute inset-0 rounded bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
+                </div>
 
-            <!-- Yearly Picker (Hidden by Default) -->
-            <div id="yearlyPicker" class="w-full sm:w-auto" style="display: none;">
-                <label class="block text-sm">Select Year</label>
-                <input type="number" id="yearlyFilter" class="w-full sm:w-auto p-1 text-sm bg-gray-700 border border-gray-500 rounded
-                focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50"
-                       min="2000" max="2099" step="1">
-            </div>
+                <div class="relative rounded bg-white p-3 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
+                    <h2 class="mb-3 flex items-center gap-2 font-semibold">
+                        <i class="fas fa-chart-bar" aria-hidden="true"></i> <span x-text="barTitle"></span>
+                    </h2>
+                    <div x-ref="bar"></div>
+                    <div x-show="loading" x-cloak class="absolute inset-0 rounded bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
+                </div>
 
-            <button id="fetchData" class="bg-green-400 text-white px-2 py-0.5 rounded w-full sm:w-auto">Filter</button>
+                <div class="relative rounded bg-white p-3 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
+                    <h2 class="mb-3 flex items-center gap-2 font-semibold">
+                        <i class="fas fa-chart-line" aria-hidden="true"></i> <span x-text="lineTitle"></span>
+                    </h2>
+                    <div x-ref="line"></div>
+                    <div x-show="loading" x-cloak class="absolute inset-0 rounded bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
+                </div>
+            </div>
         </div>
-
-        <div id="chartContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 mb-10">
-            <div class="bg-gray-700 p-6 rounded shadow">
-                <h2 class="text-md font-semibold mb-3">
-                    <i class="fas fa-chart-pie"></i> <span id="pieTitle">Weekly Expenses</span>
-                </h2>
-                <div id="pieChart"></div>
-            </div>
-
-            <div class="bg-gray-700 p-6 rounded shadow">
-                <h2 class="text-md font-semibold mb-3">
-                    <i class="fas fa-chart-bar"></i> <span id="barTitle">Weekly Expenses</span>
-                </h2>
-                <div id="barChart"></div>
-            </div>
-
-            <div class="bg-gray-700 p-6 rounded shadow">
-                <h2 class="text-md font-semibold mb-3">
-                    <i class="fas fa-chart-line"></i> <span id="lineTitle">Weekly Expense Trends</span>
-                </h2>
-                <div id="lineChart"></div>
-            </div>
-        </div>
-
-    </section>
-
-    <script>
-        $(document).ready(function () {
-            let barChart, lineChart, pieChart;
-            const categoryColors = [
-                "#4ade80",  // Food (Green)
-                "#60a5fa",  // Transport (Blue)
-                "#fb923c",  // Clothing (Orange)
-                "#facc15",  // Utilities (Yellow)
-                "#f87171",  // Knowledge (Red)
-                "#111827",   // Lifestyle (Black)
-                "#9ca3af"   // Other (Gray)
-            ];
-
-            // ✅ Load saved filters from localStorage (Use a common key)
-            var savedFilters = JSON.parse(localStorage.getItem("expenseFilter"));
-
-            // ✅ Handle case where localStorage is empty (first page load)
-            if (!savedFilters || !savedFilters.type) {
-                savedFilters = {
-                    type: "monthly", // Default: Monthly
-                    month: new Date().toISOString().slice(0, 7), // Default: Current Month (YYYY-MM)
-                    year: new Date().getFullYear() // Default: Current Year (YYYY)
-                };
-
-                // ✅ Save default filter to localStorage to prevent future empty loads
-                localStorage.setItem("expenseFilter", JSON.stringify(savedFilters));
-            }
-
-            // ✅ Set the saved values in the dropdowns
-            $("#filterType").val(savedFilters.type);
-            $("#monthlyFilter").val(savedFilters.month);
-            $("#yearlyFilter").val(savedFilters.year);
-
-            // ✅ Ensure the correct picker is shown based on the saved filter type
-            function updatePickerVisibility(selectedType) {
-                if (selectedType === "yearly") {
-                    $("#monthlyPicker").hide();
-                    $("#yearlyPicker").show();
-                } else {
-                    $("#monthlyPicker").show();
-                    $("#yearlyPicker").hide();
-                }
-            }
-
-            // ✅ Function to update chart layout based on filter type
-            function updateChartLayout(selectedType) {
-                if (selectedType === "yearly") {
-                    $("#chartContainer").removeClass("md:grid-cols-2").addClass("grid-cols-1");
-                    // $("#monthlyPicker").hide();
-                    // $("#yearlyPicker").show();
-                } else {
-                    $("#chartContainer").removeClass("grid-cols-1").addClass("md:grid-cols-2");
-                    // $("#monthlyPicker").show();
-                    // $("#yearlyPicker").hide();
-                }
-            }
-
-            // ✅ Function to update chart titles dynamically
-            function updateChartTitles(selectedType) {
-                if (selectedType === "monthly") {
-                    var selectedMonth = $("#monthlyFilter").val();
-                    if (selectedMonth) {
-                        var monthName = new Date(selectedMonth + "-01").toLocaleString('default', {month: 'long'});
-                        var year = selectedMonth.split("-")[0];
-                        $("#barTitle").text(`Weekly Expenses in ${monthName} ${year}`);
-                        $("#lineTitle").text(`Monthly Expense Trends for ${monthName} ${year}`);
-                        $("#pieTitle").text("Monthly Expense Per Category");
-                    }
-                } else {
-                    var selectedYear = $("#yearlyFilter").val();
-                    if (selectedYear) {
-                        $("#barTitle").text(`Monthly Expenses in ${selectedYear}`);
-                        $("#lineTitle").text(`Yearly Expense Trends for ${selectedYear}`);
-                        $("#pieTitle").text("Yearly Expense Per Category");
-                    }
-                }
-            }
-
-            // ✅ Save filter selections to localStorage
-            function saveFilters() {
-                var filters = {
-                    type: $("#filterType").val(),
-                    month: $("#monthlyFilter").val(),
-                    year: $("#yearlyFilter").val()
-                };
-                localStorage.setItem("expenseFilter", JSON.stringify(filters));
-            }
-
-            // ✅ Apply saved settings on page load
-            updatePickerVisibility(savedFilters.type);
-            updateChartLayout(savedFilters.type);
-            updateChartTitles(savedFilters.type);
-
-            // 📊 Initialize Charts with Empty Data (Avoids first-time errors)
-            initializeCharts();
-
-            // ✅ Handle filter selection change
-            $("#filterType").on("change", function () {
-                var selectedType = $("#filterType").val();
-                updatePickerVisibility(selectedType);
-                saveFilters(); // ✅ Save selection
-            });
-
-            $("#monthlyFilter, #yearlyFilter").on("change", function () {
-                var selectedType = $("#filterType").val();
-                // updateChartTitles(selectedType);
-                // updateChartLayout(selectedType);
-                saveFilters(); // ✅ Save selection
-            });
-
-            // ✅ Handle fetch data button click
-            $("#fetchData").on("click", function () {
-                var selectedType = $("#filterType").val();
-                updateChartTitles(selectedType);
-                updateChartLayout(selectedType);
-                saveFilters(); // ✅ Save selection before fetching
-
-                var requestData = {};
-                if (selectedType === "monthly") {
-                    requestData.month = $("#monthlyFilter").val();
-                    fetchChartData("{{ route('chart.data.monthly') }}", requestData);
-                } else {
-                    requestData.year = $("#yearlyFilter").val();
-                    fetchChartData("{{ route('chart.data.yearly') }}", requestData);
-                }
-
-                fetchPieChartData();
-            });
-
-            // 📊 Initialize Empty Charts (Ensures charts exist before data loads)
-            function initializeCharts() {
-                barChart = new ApexCharts(document.querySelector("#barChart"), {
-                    chart: {
-                        type: 'bar',
-                        height: 350,
-                        id: 'barChart',
-                        zoom: {enabled: false},
-                    },
-                    series: [],
-                    xaxis: {
-                        categories: [],
-                        tickPlacement: 'on',
-                        labels: {
-                            style: {
-                                colors: '#FFFFFF'
-                            }
-                        }
-                    },
-                    yaxis: {
-                        labels: {
-                            style: {
-                                colors: '#FFFFFF'
-                            }
-                        }
-                    },
-                    colors: categoryColors,
-                    plotOptions: {bar: {columnWidth: '55%', borderRadius: 5}},
-                    dataLabels: {enabled: false},
-                    stroke: {show: true, width: 2, colors: ['transparent']},
-                    legend: {
-                        labels: {
-                            colors: '#FFFFFF'
-                        }
-                    },
-                    tooltip: {
-                        theme: 'dark'
-                    }
-                });
-                barChart.render();
-
-                lineChart = new ApexCharts(document.querySelector("#lineChart"), {
-                    chart: {
-                        type: 'line',
-                        height: 350,
-                        id: 'lineChart',
-                        zoom: {enabled: false},
-                    },
-                    series: [],
-                    xaxis: {
-                        categories: [],
-                        labels: {
-                            style: {
-                                colors: '#FFFFFF'
-                            }
-                        }
-                    },
-                    yaxis: {
-                        labels: {
-                            style: {
-                                colors: '#FFFFFF'
-                            }
-                        }
-                    },
-                    stroke: {curve: 'smooth', width: 3},
-                    markers: {size: 5},
-                    colors: categoryColors,
-                    dataLabels: {enabled: false},
-                    legend: {
-                        labels: {
-                            colors: '#FFFFFF'
-                        }
-                    },
-                    tooltip: {
-                        theme: 'dark'
-                    }
-                });
-                lineChart.render();
-
-                pieChart = new ApexCharts(document.querySelector("#pieChart"), {
-                    chart: {type: 'pie', height: 350, id: 'pieChart'},
-                    series: [],
-                    labels: [],
-                    colors: categoryColors,
-                    legend: {
-                        labels: {
-                            colors: '#FFFFFF'
-                        }
-                    }
-                });
-                pieChart.render();
-            }
-
-            // 📊 Fetch Data via AJAX & Debug Response
-            function fetchChartData(url, data) {
-                $.ajax({
-                    url: url,
-                    type: "GET",
-                    data: data,
-                    success: function (response) {
-                        if (!response.labels && !response.series) {
-                            console.warn("Invalid response format:", response);
-                            return;
-                        }
-
-                        // ✅ Ensure response data is numeric
-                        response.series.forEach(series => {
-                            series.data = series.data.map(value => isNaN(value) ? 0 : Number(value));
-                        });
-
-                        updateCharts(response.labels, response.series);
-                    },
-                    error: function (xhr, status, error) {
-                        console.error("AJAX Error:", error);
-                    }
-                });
-            }
-
-            // 🥧 Fetch Data for Pie Chart
-            function fetchPieChartData() {
-                let filters = JSON.parse(localStorage.getItem("expenseFilter")) || {};
-                let requestData = {type: filters.type || "monthly"};
-
-                if (requestData.type === "monthly") {
-                    requestData.month = filters.month || new Date().toISOString().slice(0, 7);
-                } else {
-                    requestData.year = filters.year || new Date().getFullYear();
-                }
-
-                $.ajax({
-                    url: "{{ route('chart.data.pie') }}",
-                    type: "GET",
-                    data: filters,
-                    success: function (response) {
-                        if (!response.pieLabels || !response.pieData) {
-                            console.warn("Invalid pie chart response format:", response);
-                            return;
-                        }
-
-                        updatePieChart(response.pieLabels, response.pieData);
-                    },
-                    error: function (xhr, status, error) {
-                        console.error("Pie Chart AJAX Error:", error);
-                    }
-                });
-            }
-
-            function updatePieChart(pieLabels, pieData) {
-                // ✅ Convert all values to numbers
-                pieData = pieData.map(value => parseFloat(value) || 0);
-
-                // ✅ Prevent empty chart issue
-                if (pieData.every(value => value === 0)) {
-                    pieLabels = ['No Data'];
-                    pieData = [1]; // Fake data to force rendering
-                }
-
-                pieChart.updateSeries(pieData);
-                pieChart.updateOptions({labels: pieLabels});
-            }
-
-
-            // 📊 Update Charts Dynamically
-            function updateCharts(labels, series) {
-                series.forEach(s => {
-                    while (s.data.length < labels.length) {
-                        s.data.push(0); // ✅ Fill missing values with 0
-                    }
-                    while (s.data.length > labels.length) {
-                        s.data.pop(); // ✅ Trim extra values
-                    }
-                });
-
-                if (barChart && lineChart) {
-                    barChart.updateSeries(series);
-                    barChart.updateOptions({xaxis: {categories: labels}});
-
-                    lineChart.updateSeries(series);
-                    lineChart.updateOptions({xaxis: {categories: labels}});
-                } else {
-                    console.warn("Charts not initialized yet!");
-                }
-            }
-
-            // ✅ Load default data on page load based on saved filter
-            if (savedFilters.type === "monthly") {
-                fetchChartData("{{ route('chart.data.monthly') }}", {month: savedFilters.month});
-            } else {
-                fetchChartData("{{ route('chart.data.yearly') }}", {year: savedFilters.year});
-            }
-
-            fetchPieChartData()
-        });
-    </script>
+    </div>
 
 @endsection

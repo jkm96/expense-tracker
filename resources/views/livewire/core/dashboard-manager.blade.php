@@ -1,78 +1,60 @@
-<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+@php
+    $change = $lastMonthTotal > 0 ? (($monthlyTotal - $lastMonthTotal) / $lastMonthTotal) * 100 : null;
+@endphp
 
-    {{-- 🔹 Quick Stats Cards --}}
-    <div class="md:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <x-stat-card :label="'This month (' . $currentMonth . ')'" :value="money($monthlyTotal)" icon="fa-calendar-alt" color="orange">
+            <x-slot:hint>
+                @if($change === null)
+                    No spending last month
+                @else
+                    {{-- Spending more is shown in red, spending less in green --}}
+                    <span @class(['font-medium', 'text-red-600 dark:text-red-400' => $change > 0, 'text-green-600 dark:text-green-400' => $change <= 0])>
+                        <i class="fas {{ $change > 0 ? 'fa-arrow-up' : 'fa-arrow-down' }}" aria-hidden="true"></i>
+                        {{ number_format(abs($change), 0) }}%
+                    </span>
+                    <span class="sr-only">{{ $change > 0 ? 'more' : 'less' }}</span>
+                    vs last month
+                @endif
+            </x-slot:hint>
+        </x-stat-card>
 
-        <!-- 📅 This Month -->
-        <div class="bg-gray-700 shadow rounded p-4 flex items-center gap-3">
-            <i class="fas fa-calendar-alt text-orange-500 text-2xl"></i>
-            <div>
-                <p class="text-xs text-gray-400">This Month ({{ $currentMonth }})</p>
-                <h2 class="text-md font-bold">KES {{ number_format($monthlyTotal, 2) }}</h2>
-            </div>
-        </div>
+        <x-stat-card label="Top category" icon="fa-chart-pie" color="blue"
+                     :value="$topCategory ? ucfirst($topCategory->value) : 'None yet'"
+                     :hint="$topCategory ? money($topCategoryTotal) . ' all time' : null"/>
 
-        <!-- 🔝 Top Category -->
-        <div class="bg-gray-700 shadow rounded p-4 flex items-center gap-3">
-            <i class="fas fa-chart-pie text-blue-500 text-2xl"></i>
-            <div>
-                <p class="text-xs text-gray-400">Top Category</p>
-                <h2 class="text-md font-bold">
-                    @if($topCategory != null)
-                        {{ ucfirst($topCategory->value) }} -
-                        KES {{ number_format($topCategoryTotal, 2) }}
-                    @else
-                        None
-                    @endif
-                </h2>
-            </div>
-        </div>
+        <x-stat-card label="This year" :value="money($yearlyTotal)" icon="fa-calendar" color="green"/>
 
-        <!-- 📆 This Year -->
-        <div class="bg-gray-700 shadow rounded p-4 flex items-center gap-3">
-            <i class="fas fa-calendar text-green-500 text-2xl"></i>
-            <div>
-                <p class="text-xs text-gray-400">This Year</p>
-                <h2 class="text-md font-bold">KES {{ number_format($yearlyTotal, 2) }}</h2>
-            </div>
-        </div>
-
-        <!-- 💰 Total Expenses -->
-        <div class="bg-gray-700 shadow rounded p-4 flex items-center gap-3">
-            <i class="fas fa-wallet text-red-500 text-2xl"></i>
-            <div>
-                <p class="text-xs text-gray-400">Total Expenses</p>
-                <h2 class="text-md font-bold">KES {{ number_format($totalExpenses, 2) }}</h2>
-            </div>
-        </div>
+        <x-stat-card label="All time" :value="money($totalExpenses)" icon="fa-wallet" color="red"/>
     </div>
 
-
-    {{-- Recent Expenses --}}
-{{--    <div class="md:col-span-4 bg-white p-1 rounded shadow mt-4">--}}
-{{--        <h3 class="text-lg font-semibold mb-2">Recent Expenses</h3>--}}
-{{--        <table class="w-full border-collapse border">--}}
-{{--            <thead>--}}
-{{--            <tr class="bg-gray-200">--}}
-{{--                <th class="border p-2">Item</th>--}}
-{{--                <th class="border p-2">Amount(KES)</th>--}}
-{{--                <th class="border p-2">Date</th>--}}
-{{--            </tr>--}}
-{{--            </thead>--}}
-{{--            <tbody>--}}
-{{--            @forelse($expenses as $expense)--}}
-{{--                <tr>--}}
-{{--                    <td class="border p-2">{{ ucfirst($expense->name) }}</td>--}}
-{{--                    <td class="border p-2 text-green-600">{{ number_format($expense->amount, 2) }}</td>--}}
-{{--                    <td class="border p-2">{{ $expense->date->format('d-m-Y') }}</td>--}}
-{{--                </tr>--}}
-{{--            @empty--}}
-{{--                <tr>--}}
-{{--                    <td colspan="5" class="text-center p-4">No expenses found.</td>--}}
-{{--                </tr>--}}
-{{--            @endforelse--}}
-{{--            </tbody>--}}
-{{--        </table>--}}
-{{--    </div>--}}
-
+    <x-card :padding="false">
+        <div class="flex items-center justify-between border-b border-gray-200 px-3 py-2 dark:border-gray-700">
+            <h2 class="font-semibold">Recent expenses</h2>
+            <x-link href="{{ route('expense.manage') }}" class="text-sm">View all</x-link>
+        </div>
+        @if(collect($expenses)->isNotEmpty())
+            <ul class="divide-y divide-gray-200 dark:divide-gray-700">
+                @foreach($expenses as $expense)
+                    <li wire:key="recent-{{ $expense->id }}" class="flex items-center justify-between gap-3 px-3 py-2">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <x-status-dot :color="get_category_color($expense->category)[1]"/>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-medium">{{ $expense->name }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">
+                                    {{ ucfirst($expense->category->value) }} · {{ $expense->formatted_date }}
+                                </p>
+                            </div>
+                        </div>
+                        <x-money :amount="$expense->amount" class="shrink-0 text-sm font-semibold"/>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <x-empty-state icon="fa-receipt" title="No expenses yet" description="Your latest expenses will show up here." class="m-4">
+                <x-button :href="route('expense.manage')" icon="fa-plus">Add an expense</x-button>
+            </x-empty-state>
+        @endif
+    </x-card>
 </div>

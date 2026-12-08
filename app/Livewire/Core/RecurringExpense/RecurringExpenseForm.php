@@ -61,7 +61,6 @@ class RecurringExpenseForm extends Component
         }
 
         $this->showForm = true;
-        $this->dispatchFormState();
     }
 
     public function save(): void
@@ -101,16 +100,7 @@ class RecurringExpenseForm extends Component
     public function close(): void
     {
         $this->showForm = false;
-        $this->dispatchFormState();
         $this->resetFields();
-    }
-
-    private function dispatchFormState(): void
-    {
-        $this->dispatch(AppEventListener::RECURRING_FORM, details: [
-            'showForm' => $this->showForm,
-            'recurringExpenseId' => $this->showForm ? $this->recurring_expense_id : null,
-        ]);
     }
 
     private function resetFields(): void

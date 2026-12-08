@@ -24,6 +24,12 @@ class DashboardService extends BaseService implements DashboardServiceInterface
                 ->whereMonth('date', $now->month)
                 ->sum('amount');
 
+            $lastMonth = $now->copy()->startOfMonth()->subMonth();
+            $lastMonthTotal = Expense::where('user_id', $userId)
+                ->whereYear('date', $lastMonth->year)
+                ->whereMonth('date', $lastMonth->month)
+                ->sum('amount');
+
             $yearlyTotal = Expense::where('user_id', $userId)
                 ->whereYear('date', $now->year)
                 ->sum('amount');
@@ -42,6 +48,7 @@ class DashboardService extends BaseService implements DashboardServiceInterface
             return [
                 'totalExpenses' => $totalExpenses,
                 'monthlyTotal' => $monthlyTotal,
+                'lastMonthTotal' => $lastMonthTotal,
                 'currentMonth' => $now->format('F'),
                 'yearlyTotal' => $yearlyTotal,
                 'topCategory' => $topCategoryData->category ?? null,

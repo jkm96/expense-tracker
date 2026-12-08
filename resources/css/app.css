@@ -2,7 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+[x-cloak] {
+    display: none !important;
+}
+
+@layer base {
+    /* Visible keyboard focus for anything without its own focus ring */
+    a:focus-visible,
+    button:focus-visible,
+    [tabindex]:not([tabindex="-1"]):focus-visible,
+    summary:focus-visible {
+        @apply rounded outline outline-2 outline-offset-2 outline-brand-500;
+    }
+}
+
+/* Keep browser autofill readable in both themes */
 input:-webkit-autofill {
-    box-shadow: 0 0 0px 1000px #1f2937 inset !important; /* bg-gray-800 */
-    -webkit-text-fill-color: white !important;
+    box-shadow: 0 0 0 1000px #ffffff inset !important;
+    -webkit-text-fill-color: #111827 !important;
+}
+
+.dark input:-webkit-autofill {
+    box-shadow: 0 0 0 1000px #1f2937 inset !important; /* gray-800 */
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
