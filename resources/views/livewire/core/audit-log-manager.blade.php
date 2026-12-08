@@ -60,7 +60,7 @@
                             </div>
 
                             <button type="button" wire:click="toggleLog({{ $log->id }})"
-                                    class="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                                    class="rounded-md p-1.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                                     aria-expanded="{{ $expanded ? 'true' : 'false' }}" aria-controls="log-changes-{{ $log->id }}">
                                 <i class="fas {{ $expanded ? 'fa-chevron-up' : 'fa-chevron-down' }}" aria-hidden="true"></i>
                                 <span class="sr-only">{{ $expanded ? 'Hide' : 'Show' }} changes</span>

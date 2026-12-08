@@ -32,7 +32,7 @@
             <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-5 py-3 dark:border-gray-700">
                 <h2 id="{{ $id }}-title" class="text-base font-semibold">{{ $title }}</h2>
                 <button type="button" x-on:click="{{ $closeExpression }}"
-                        class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                        class="rounded-md p-1 text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                         aria-label="Close">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>

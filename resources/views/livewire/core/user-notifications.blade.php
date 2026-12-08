@@ -33,7 +33,7 @@
                         @endif
                     </h2>
                     <button type="button" @click="open = false"
-                            class="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                            class="rounded-md p-1 text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                             aria-label="Close notifications">
                         <i class="fas fa-times" aria-hidden="true"></i>
                     </button>

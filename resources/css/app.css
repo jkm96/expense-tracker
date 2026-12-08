@@ -6,6 +6,16 @@
     display: none !important;
 }
 
+@layer base {
+    /* Visible keyboard focus for anything without its own focus ring */
+    a:focus-visible,
+    button:focus-visible,
+    [tabindex]:not([tabindex="-1"]):focus-visible,
+    summary:focus-visible {
+        @apply rounded-sm outline outline-2 outline-offset-2 outline-brand-500;
+    }
+}
+
 /* Keep browser autofill readable in both themes */
 input:-webkit-autofill {
     box-shadow: 0 0 0 1000px #ffffff inset !important;

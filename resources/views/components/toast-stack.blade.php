@@ -33,7 +33,7 @@
                }"></i>
             <p class="flex-1" x-text="toast.message"></p>
             <button type="button" @click="remove(toast.id)"
-                    class="rounded text-gray-400 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:text-gray-200"
+                    class="rounded text-gray-500 dark:text-gray-400 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:text-gray-200"
                     aria-label="Dismiss notification">
                 <i class="fas fa-times" aria-hidden="true"></i>
             </button>

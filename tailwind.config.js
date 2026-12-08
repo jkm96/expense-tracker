@@ -13,6 +13,8 @@ export default {
         './resources/**/*.vue',
         './app/Utils/Helpers/**/*.php',
         './app/View/**/*.php',
+        './app/Utils/Enums/**/*.php',
+        './app/Models/**/*.php',
     ],
     safelist: [
         // Category colours are built dynamically (see app/Utils/Helpers/CategoryHelper.php)

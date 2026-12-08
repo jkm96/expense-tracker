@@ -51,12 +51,12 @@ class AuditLog extends Model
     public function getActionTraitsAttribute(): array
     {
         return match ($this->action) {
-            AuditAction::AUTH => ['icon' => 'fas fa-right-to-bracket', 'color' => 'text-green-400', 'border' => 'border-green-400'],
-            AuditAction::CREATED => ['icon' => 'fas fa-plus-circle', 'color' => 'text-green-700', 'border' => 'border-green-700'],
-            AuditAction::UPDATED => ['icon' => 'fas fa-edit', 'color' => 'text-orange-500', 'border' => 'border-orange-500'],
-            AuditAction::DELETED => ['icon' => 'fas fa-trash-alt', 'color' => 'text-red-500', 'border' => 'border-red-500'],
-            AuditAction::COMMAND_EXECUTION => ['icon' => 'fa-solid fa-gear', 'color' => 'text-red-500', 'border' => 'border-red-500'],
-            default => ['icon' => 'fas fa-question-circle', 'color' => 'text-gray-500', 'border' => 'border-gray-400'],
+            AuditAction::AUTH => ['icon' => 'fas fa-right-to-bracket', 'color' => 'text-blue-600 dark:text-blue-400', 'border' => 'border-blue-600 dark:border-blue-400'],
+            AuditAction::CREATED => ['icon' => 'fas fa-plus-circle', 'color' => 'text-green-700 dark:text-green-400', 'border' => 'border-green-700 dark:border-green-400'],
+            AuditAction::UPDATED => ['icon' => 'fas fa-edit', 'color' => 'text-orange-600 dark:text-orange-400', 'border' => 'border-orange-600 dark:border-orange-400'],
+            AuditAction::DELETED => ['icon' => 'fas fa-trash-alt', 'color' => 'text-red-600 dark:text-red-400', 'border' => 'border-red-600 dark:border-red-400'],
+            AuditAction::COMMAND_EXECUTION => ['icon' => 'fa-solid fa-gear', 'color' => 'text-purple-600 dark:text-purple-400', 'border' => 'border-purple-600 dark:border-purple-400'],
+            default => ['icon' => 'fas fa-question-circle', 'color' => 'text-gray-600 dark:text-gray-400', 'border' => 'border-gray-500'],
         };
     }
 
