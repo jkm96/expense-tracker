@@ -1,5 +1,5 @@
 {{-- variant: primary | secondary | danger | warning | ghost
-     size: sm | md
+     size: xs | sm | md
      target: Livewire action that shows a spinner and disables the button while it runs
      href: renders a link styled as a button --}}
 @props(['variant' => 'primary', 'size' => 'md', 'target' => null, 'href' => null, 'icon' => null])
@@ -13,10 +13,11 @@
         'ghost' => 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:ring-brand-500 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white',
     ];
     $sizes = [
+        'xs' => 'px-1.5 py-0.5 text-xs gap-1 !shadow-none',
         'sm' => 'px-2.5 py-1.5 text-xs gap-1.5',
         'md' => 'px-3.5 py-2 text-sm gap-2',
     ];
-    $classes = 'inline-flex items-center justify-center rounded-md font-medium shadow-sm transition-colors '
+    $classes = 'inline-flex items-center justify-center rounded font-medium shadow-sm transition-colors '
         . 'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900 '
         . 'disabled:cursor-not-allowed disabled:opacity-60 '
         . ($variants[$variant] ?? $variants['primary']) . ' ' . ($sizes[$size] ?? $sizes['md']);

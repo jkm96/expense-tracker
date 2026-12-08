@@ -5,7 +5,7 @@
 @section('content')
     <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <div class="mx-auto max-w-2xl text-center">
-            <span class="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500 text-white shadow-lg">
+            <span class="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded bg-brand-500 text-white shadow-lg">
                 <i class="fas fa-wallet text-2xl" aria-hidden="true"></i>
             </span>
             <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Know where your money goes</h1>

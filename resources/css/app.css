@@ -12,7 +12,7 @@
     button:focus-visible,
     [tabindex]:not([tabindex="-1"]):focus-visible,
     summary:focus-visible {
-        @apply rounded-sm outline outline-2 outline-offset-2 outline-brand-500;
+        @apply rounded outline outline-2 outline-offset-2 outline-brand-500;
     }
 }
 

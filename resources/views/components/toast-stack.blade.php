@@ -17,7 +17,7 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
              :role="toast.type === 'error' ? 'alert' : 'status'"
-             class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border-l-4 bg-white p-3 text-sm text-gray-800 shadow-lg ring-1 ring-black/5 dark:bg-gray-800 dark:text-gray-100 dark:ring-white/10"
+             class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded border-l-4 bg-white p-3 text-sm text-gray-800 shadow-lg ring-1 ring-black/5 dark:bg-gray-800 dark:text-gray-100 dark:ring-white/10"
              :class="{
                 'border-green-500': toast.type === 'success',
                 'border-red-500': toast.type === 'error',

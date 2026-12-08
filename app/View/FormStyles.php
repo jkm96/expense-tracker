@@ -7,7 +7,7 @@ class FormStyles
 {
     public static function control(bool $invalid = false): string
     {
-        $base = 'block w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 shadow-sm '
+        $base = 'block w-full rounded bg-white px-3 py-2 text-sm text-gray-900 shadow-sm '
             . 'placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60 '
             . 'dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 ';
 

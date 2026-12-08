@@ -7,7 +7,7 @@
     </x-page-header>
 
     <!-- Filters -->
-    <x-card class="mb-6" x-data="{ more: @js(filled($from) || filled($to) || $sort !== 'newest') }">
+    <x-card class="mb-4" x-data="{ more: @js(filled($from) || filled($to) || $sort !== 'newest') }">
         <div class="flex flex-col gap-3 sm:flex-row">
             <div class="flex-1">
                 <label for="expense-search" class="sr-only">Search expenses</label>
@@ -60,45 +60,41 @@
 
     <div wire:loading.remove wire:target="search, filter, from, to, sort, clearFilters">
         @forelse($expenses as $group => $groupedExpenses)
-            <section class="mb-8" aria-labelledby="group-{{ \Illuminate\Support\Str::slug($group) }}">
-                <div class="sticky top-14 z-10 -mx-1 mb-3 flex items-baseline justify-between bg-gray-50/95 px-1 py-2 backdrop-blur dark:bg-gray-900/95">
-                    <h2 id="group-{{ \Illuminate\Support\Str::slug($group) }}" class="text-base font-semibold">{{ $group }}</h2>
+            <section class="mb-5" aria-labelledby="group-{{ \Illuminate\Support\Str::slug($group) }}">
+                <div class="sticky top-14 z-10 -mx-1 mb-2 flex items-baseline justify-between bg-gray-50/95 px-1 py-1.5 backdrop-blur dark:bg-gray-900/95">
+                    <h2 id="group-{{ \Illuminate\Support\Str::slug($group) }}" class="text-sm font-semibold">{{ $group }}</h2>
                     <p class="text-sm text-gray-500 dark:text-gray-400">
                         Spent <x-money :amount="$totals[$group]" class="font-semibold text-gray-900 dark:text-white"/>
                     </p>
                 </div>
 
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach($groupedExpenses as $expense)
-                        <x-card wire:key="expense-{{ $expense->id }}" class="flex flex-col transition hover:shadow-md">
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="min-w-0">
-                                    <h3 class="truncate font-semibold">{{ $expense->name }}</h3>
-                                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                                        <i class="fas fa-calendar-alt mr-1" aria-hidden="true"></i>{{ $expense->formatted_date }}
-                                    </p>
+                        <x-card compact wire:key="expense-{{ $expense->id }}" class="flex flex-col transition hover:bg-gray-50 dark:hover:bg-gray-700/60">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex min-w-0 items-center gap-1.5">
+                                    <x-status-dot :color="get_category_color($expense->category)[1]"/>
+                                    <h3 class="truncate text-sm font-semibold">{{ $expense->name }}</h3>
                                 </div>
-                                <x-money :amount="$expense->amount" class="shrink-0 font-semibold"/>
+                                <x-money :amount="$expense->amount" class="shrink-0 text-sm font-semibold"/>
                             </div>
 
-                            <div class="mt-3">
-                                <x-badge>
-                                    <x-status-dot :color="get_category_color($expense->category)[1]" :label="ucfirst($expense->category->value)"/>
-                                </x-badge>
-                            </div>
+                            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                {{ ucfirst($expense->category->value) }} · {{ $expense->formatted_date }}
+                            </p>
 
                             @if($expense->notes)
-                                <p class="mt-3 line-clamp-2 text-sm text-gray-600 dark:text-gray-300">{{ $expense->notes }}</p>
+                                <p class="mt-1 line-clamp-2 text-xs text-gray-600 dark:text-gray-300">{{ $expense->notes }}</p>
                             @endif
 
-                            <div class="mt-auto flex justify-end gap-1 pt-3">
-                                <x-button size="sm" variant="ghost" icon="fa-eye"
+                            <div class="mt-auto flex justify-end gap-0.5 pt-1">
+                                <x-button size="xs" variant="ghost"
                                           wire:click="$dispatch('show-expense-details', { expenseId: {{ $expense->id }} })"
                                           aria-label="View {{ $expense->name }}">View</x-button>
-                                <x-button size="sm" variant="ghost" icon="fa-pen"
+                                <x-button size="xs" variant="ghost"
                                           wire:click="$dispatch('open-expense-form', { expenseId: {{ $expense->id }} })"
                                           aria-label="Edit {{ $expense->name }}">Edit</x-button>
-                                <x-button size="sm" variant="ghost" icon="fa-trash" class="!text-red-600 dark:!text-red-400"
+                                <x-button size="xs" variant="ghost" class="!text-red-600 dark:!text-red-400"
                                           wire:click="$dispatch('confirm-delete-expense', { expenseId: {{ $expense->id }} })"
                                           aria-label="Delete {{ $expense->name }}">Delete</x-button>
                             </div>
@@ -121,7 +117,7 @@
         @endforelse
 
         @if($hasMorePages)
-            <div class="mt-6 text-center">
+            <div class="mt-4 text-center">
                 <x-button variant="secondary" wire:click="loadMore" target="loadMore">
                     Load more
                     <span class="text-xs text-gray-500 dark:text-gray-400">({{ $expenses->flatten()->count() }} of {{ $totalExpenses }})</span>

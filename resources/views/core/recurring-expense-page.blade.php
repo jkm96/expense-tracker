@@ -3,7 +3,7 @@
 @section('title', 'Recurring expenses')
 
 @section('content')
-    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
         <livewire:core.recurring-expense.recurring-expense-list/>
         <livewire:core.recurring-expense.recurring-expense-form/>
         <livewire:core.recurring-expense.recurring-expense-details/>

@@ -12,7 +12,7 @@
 
 <x-modal {{ $attributes->merge(['aria-label' => $title]) }} :close="$close" max-width="sm">
     <div class="flex items-start gap-4">
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full fas {{ $icons[$variant] ?? $icons['danger'] }}" aria-hidden="true"></span>
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded fas {{ $icons[$variant] ?? $icons['danger'] }}" aria-hidden="true"></span>
         <div>
             <h2 class="text-base font-semibold">{{ $title }}</h2>
             <div class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ $slot }}</div>

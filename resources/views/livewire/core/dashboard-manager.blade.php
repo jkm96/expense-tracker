@@ -2,8 +2,8 @@
     $change = $lastMonthTotal > 0 ? (($monthlyTotal - $lastMonthTotal) / $lastMonthTotal) * 100 : null;
 @endphp
 
-<div class="space-y-6">
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<div class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <x-stat-card :label="'This month (' . $currentMonth . ')'" :value="money($monthlyTotal)" icon="fa-calendar-alt" color="orange">
             <x-slot:hint>
                 @if($change === null)
@@ -30,14 +30,14 @@
     </div>
 
     <x-card :padding="false">
-        <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3 sm:px-5 dark:border-gray-700">
+        <div class="flex items-center justify-between border-b border-gray-200 px-3 py-2 dark:border-gray-700">
             <h2 class="font-semibold">Recent expenses</h2>
             <x-link href="{{ route('expense.manage') }}" class="text-sm">View all</x-link>
         </div>
         @if(collect($expenses)->isNotEmpty())
             <ul class="divide-y divide-gray-200 dark:divide-gray-700">
                 @foreach($expenses as $expense)
-                    <li wire:key="recent-{{ $expense->id }}" class="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
+                    <li wire:key="recent-{{ $expense->id }}" class="flex items-center justify-between gap-3 px-3 py-2">
                         <div class="flex min-w-0 items-center gap-3">
                             <x-status-dot :color="get_category_color($expense->category)[1]"/>
                             <div class="min-w-0">

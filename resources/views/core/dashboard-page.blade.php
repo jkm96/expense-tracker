@@ -4,7 +4,7 @@
 
 @section('content')
 
-    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
         <x-page-header title="Dashboard" :subtitle="'Welcome back, ' . auth()->user()->username . '.'"/>
 
         <livewire:core.dashboard-manager/>
@@ -24,7 +24,7 @@
              })">
             <!-- Filters -->
             <form @submit.prevent="apply()"
-                  class="mt-6 flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
+                  class="mt-4 flex flex-wrap items-end gap-3 rounded bg-white p-3 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
                 <div class="w-full sm:w-auto">
                     <label for="filterType" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Aggregate</label>
                     <select id="filterType" x-model="filters.type" class="form-select {{ $fieldClass }}">
@@ -45,7 +45,7 @@
                 </div>
 
                 <button type="submit" :disabled="loading"
-                        class="inline-flex w-full items-center justify-center gap-2 rounded-md bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60 sm:w-auto">
+                        class="inline-flex w-full items-center justify-center gap-2 rounded bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60 sm:w-auto">
                     <i class="fas fa-spinner fa-spin" x-show="loading" x-cloak aria-hidden="true"></i>
                     Apply
                 </button>
@@ -53,14 +53,14 @@
 
             <!-- Error state -->
             <div x-show="error" x-cloak role="alert"
-                 class="mt-4 flex items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
+                 class="mt-4 flex items-center justify-between gap-3 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
                 <span x-text="error"></span>
                 <button type="button" @click="fetch()" class="font-semibold underline hover:no-underline">Retry</button>
             </div>
 
             <!-- Charts -->
-            <div class="mb-10 mt-4 grid grid-cols-1 gap-6" :class="isYearly ? '' : 'md:grid-cols-2'" :aria-busy="loading.toString()">
-                <div class="relative rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
+            <div class="mb-6 mt-4 grid grid-cols-1 gap-4" :class="isYearly ? '' : 'md:grid-cols-2'" :aria-busy="loading.toString()">
+                <div class="relative rounded bg-white p-3 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
                     <h2 class="mb-3 flex items-center gap-2 font-semibold">
                         <i class="fas fa-chart-pie" aria-hidden="true"></i> <span x-text="pieTitle"></span>
                     </h2>
@@ -69,23 +69,23 @@
                         <i class="fas fa-folder-open mb-2 text-3xl" aria-hidden="true"></i>
                         No expenses recorded for this period.
                     </div>
-                    <div x-show="loading" x-cloak class="absolute inset-0 rounded-xl bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
+                    <div x-show="loading" x-cloak class="absolute inset-0 rounded bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
                 </div>
 
-                <div class="relative rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
+                <div class="relative rounded bg-white p-3 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
                     <h2 class="mb-3 flex items-center gap-2 font-semibold">
                         <i class="fas fa-chart-bar" aria-hidden="true"></i> <span x-text="barTitle"></span>
                     </h2>
                     <div x-ref="bar"></div>
-                    <div x-show="loading" x-cloak class="absolute inset-0 rounded-xl bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
+                    <div x-show="loading" x-cloak class="absolute inset-0 rounded bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
                 </div>
 
-                <div class="relative rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
+                <div class="relative rounded bg-white p-3 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
                     <h2 class="mb-3 flex items-center gap-2 font-semibold">
                         <i class="fas fa-chart-line" aria-hidden="true"></i> <span x-text="lineTitle"></span>
                     </h2>
                     <div x-ref="line"></div>
-                    <div x-show="loading" x-cloak class="absolute inset-0 rounded-xl bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
+                    <div x-show="loading" x-cloak class="absolute inset-0 rounded bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
                 </div>
             </div>
         </div>

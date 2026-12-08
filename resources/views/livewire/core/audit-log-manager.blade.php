@@ -32,22 +32,22 @@
 
     <div class="relative">
         <div wire:loading.flex wire:target="search, actionFilter, perPage, previousPage, nextPage"
-             class="absolute inset-0 z-10 hidden items-center justify-center rounded-lg bg-white/60 dark:bg-gray-800/60">
+             class="absolute inset-0 z-10 hidden items-center justify-center rounded bg-white/60 dark:bg-gray-800/60">
             <i class="fas fa-spinner fa-spin text-xl text-gray-400" aria-hidden="true"></i>
             <span class="sr-only">Loading</span>
         </div>
 
         @if($auditLogs->isNotEmpty())
-            <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <ul class="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($auditLogs as $log)
                     @php $expanded = !empty($expandedLogs[$log->id]); @endphp
-                    <li wire:key="log-{{ $log->id }}" class="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+                    <li wire:key="log-{{ $log->id }}" class="rounded border border-gray-200 p-2 dark:border-gray-700">
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex min-w-0 items-start gap-3">
                                 <i class="{{ $log->action_traits['icon'] }} {{ $log->action_traits['color'] }} mt-1" aria-hidden="true"></i>
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="rounded-full border {{ $log->action_traits['border'] }} px-2 text-xs font-semibold">{{ $log->action }}</span>
+                                        <span class="rounded border {{ $log->action_traits['border'] }} px-2 text-xs font-semibold">{{ $log->action }}</span>
                                         <span class="truncate text-sm font-medium">{{ $log->formatted_model }} #{{ $log->model_id }}</span>
                                     </div>
                                     <p class="mt-1 text-sm">{{ $log->activity }}</p>
@@ -60,7 +60,7 @@
                             </div>
 
                             <button type="button" wire:click="toggleLog({{ $log->id }})"
-                                    class="rounded-md p-1.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                                    class="rounded p-1.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                                     aria-expanded="{{ $expanded ? 'true' : 'false' }}" aria-controls="log-changes-{{ $log->id }}">
                                 <i class="fas {{ $expanded ? 'fa-chevron-up' : 'fa-chevron-down' }}" aria-hidden="true"></i>
                                 <span class="sr-only">{{ $expanded ? 'Hide' : 'Show' }} changes</span>
@@ -70,7 +70,7 @@
                         @if($expanded)
                             <div id="log-changes-{{ $log->id }}" class="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
                                 <p class="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">Changes</p>
-                                <pre class="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-gray-50 p-3 text-xs dark:bg-gray-900">{{ json_encode($filteredChanges[$log->id] ?? [], JSON_PRETTY_PRINT) }}</pre>
+                                <pre class="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-3 text-xs dark:bg-gray-900">{{ json_encode($filteredChanges[$log->id] ?? [], JSON_PRETTY_PRINT) }}</pre>
                             </div>
                         @endif
                     </li>

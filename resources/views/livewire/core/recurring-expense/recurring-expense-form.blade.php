@@ -34,7 +34,7 @@
             </x-form-field>
 
             <!-- Schedule -->
-            <fieldset class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+            <fieldset class="rounded border border-gray-200 p-3 dark:border-gray-700">
                 <legend class="px-1 text-sm font-medium">Schedule</legend>
 
                 <x-form-field label="Frequency" for="recurring-frequency-input" error="frequency" required>
@@ -51,7 +51,7 @@
                         <legend class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-200">Days</legend>
                         <div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
                             @foreach($daysOfWeek as $key => $day)
-                                <label class="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-gray-300 px-2 py-1.5 text-xs font-medium has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700 dark:border-gray-600 dark:has-[:checked]:bg-brand-900/30 dark:has-[:checked]:text-brand-300">
+                                <label class="flex cursor-pointer items-center justify-center gap-1.5 rounded border border-gray-300 px-2 py-1.5 text-xs font-medium has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700 dark:border-gray-600 dark:has-[:checked]:bg-brand-900/30 dark:has-[:checked]:text-brand-300">
                                     <input type="checkbox" wire:model="days" value="{{ $key }}"
                                            class="form-checkbox h-3.5 w-3.5 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-900">
                                     <span title="{{ $day }}">{{ ucfirst($key) }}</span>

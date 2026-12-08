@@ -27,24 +27,24 @@
          x-transition:leave="ease-in duration-150"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl bg-white text-gray-900 shadow-xl ring-1 ring-black/5 dark:bg-gray-800 dark:text-gray-100 dark:ring-white/10 {{ $widths[$maxWidth] ?? $widths['md'] }}">
+         class="relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded bg-white text-gray-900 shadow-xl ring-1 ring-black/5 dark:bg-gray-800 dark:text-gray-100 dark:ring-white/10 {{ $widths[$maxWidth] ?? $widths['md'] }}">
         @if($title)
-            <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-5 py-3 dark:border-gray-700">
+            <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-4 py-2.5 dark:border-gray-700">
                 <h2 id="{{ $id }}-title" class="text-base font-semibold">{{ $title }}</h2>
                 <button type="button" x-on:click="{{ $closeExpression }}"
-                        class="rounded-md p-1 text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                        class="rounded p-1 text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                         aria-label="Close">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
         @endif
 
-        <div class="overflow-y-auto px-5 py-4">
+        <div class="overflow-y-auto px-4 py-3">
             {{ $slot }}
         </div>
 
         @isset($footer)
-            <div class="flex flex-col-reverse gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 sm:flex-row sm:justify-end dark:border-gray-700 dark:bg-gray-800/60">
+            <div class="flex flex-col-reverse gap-2 border-t border-gray-200 bg-gray-50 px-4 py-2.5 sm:flex-row sm:justify-end dark:border-gray-700 dark:bg-gray-800/60">
                 {{ $footer }}
             </div>
         @endisset

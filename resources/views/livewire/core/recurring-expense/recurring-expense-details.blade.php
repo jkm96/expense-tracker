@@ -42,7 +42,7 @@
 
             <h4 class="mb-2 mt-4 text-sm font-semibold">Generated expenses</h4>
             @if($selectedExpense->generatedExpenses->isNotEmpty())
-                <ul class="max-h-60 divide-y divide-gray-200 overflow-y-auto rounded-lg border border-gray-200 text-sm dark:divide-gray-700 dark:border-gray-700">
+                <ul class="max-h-60 divide-y divide-gray-200 overflow-y-auto rounded border border-gray-200 text-sm dark:divide-gray-700 dark:border-gray-700">
                     @foreach($selectedExpense->generatedExpenses as $expense)
                         <li class="flex items-center justify-between gap-4 px-3 py-2">
                             <span class="text-gray-600 dark:text-gray-300">{{ format_datetime($expense->created_at) }}</span>
@@ -51,7 +51,7 @@
                     @endforeach
                 </ul>
             @else
-                <p class="rounded-lg border border-dashed border-gray-300 px-3 py-4 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                <p class="rounded border border-dashed border-gray-300 px-3 py-4 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
                     No expenses generated yet.
                 </p>
             @endif

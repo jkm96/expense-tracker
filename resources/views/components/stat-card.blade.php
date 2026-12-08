@@ -10,13 +10,13 @@
     ];
 @endphp
 
-<x-card {{ $attributes->merge(['class' => 'flex items-center gap-4']) }}>
-    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg {{ $colors[$color] ?? $colors['brand'] }}">
-        <i class="fas {{ $icon }} text-lg" aria-hidden="true"></i>
+<x-card {{ $attributes->merge(['class' => 'flex items-center gap-3']) }}>
+    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded {{ $colors[$color] ?? $colors['brand'] }}">
+        <i class="fas {{ $icon }}" aria-hidden="true"></i>
     </span>
     <div class="min-w-0">
         <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ $label }}</p>
-        <p class="truncate text-lg font-bold">{{ $value }}</p>
+        <p class="truncate text-base font-bold">{{ $value }}</p>
         @if(filled((string) $hint))
             <div class="text-xs text-gray-500 dark:text-gray-400">{{ $hint }}</div>
         @endif

@@ -1,7 +1,7 @@
 <div x-data="{ open: false }" @keydown.escape.window="open = false">
     <!-- Bell -->
     <button type="button" @click="open = true"
-            class="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+            class="relative inline-flex h-9 w-9 items-center justify-center rounded text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
             :aria-expanded="open.toString()" aria-controls="notifications-panel">
         <i class="fas fa-bell" aria-hidden="true"></i>
         <span class="sr-only">Notifications{{ $unreadCount > 0 ? ", {$unreadCount} unread" : '' }}</span>
@@ -33,7 +33,7 @@
                         @endif
                     </h2>
                     <button type="button" @click="open = false"
-                            class="rounded-md p-1 text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                            class="rounded p-1 text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                             aria-label="Close notifications">
                         <i class="fas fa-times" aria-hidden="true"></i>
                     </button>

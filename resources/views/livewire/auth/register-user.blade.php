@@ -2,7 +2,7 @@
     @if($isCreated)
         <x-auth-card title="Check your inbox">
             <div class="text-center">
-                <span class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-400">
+                <span class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-400">
                     <i class="fas fa-envelope-open-text text-xl" aria-hidden="true"></i>
                 </span>
                 <p class="text-sm text-gray-600 dark:text-gray-300">
