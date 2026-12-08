@@ -13,11 +13,16 @@ export default defineConfig(({ mode }) => {
         ],
         ...(isDevelopment && {
             server: {
-                host: '192.168.100.9', // Your local machine's IP address
-                port: 5173, // Default Vite port
+                host: '192.168.100.9',
+                port: 5173,
                 strictPort: true,
+                cors: {
+                    origin: ['http://192.168.100.9:8003'], // allow only Laravel dev server
+                    methods: ['GET', 'HEAD', 'OPTIONS'],
+                    credentials: true,
+                },
                 hmr: {
-                    host: '192.168.100.9', // Your local machine's IP address
+                    host: '192.168.100.9',
                 },
             },
         }),
