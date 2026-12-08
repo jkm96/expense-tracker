@@ -2,10 +2,10 @@
 
 namespace App\Livewire\Core;
 
+use App\Livewire\Concerns\HandlesServiceResponse;
 use App\Services\Notifications\NotificationServiceInterface;
 use App\Utils\Constants\AppEventListener;
-use App\Utils\Enums\NotificationType;
-use App\Utils\Helpers\DateHelper;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -13,67 +13,75 @@ use Livewire\WithPagination;
 
 class UserNotifications extends Component
 {
-    use WithPagination;
+    use WithPagination, HandlesServiceResponse;
+
+    private const PER_PAGE = 10;
+
     protected $queryString = [];
     public $unreadCount = 0;
 
-    protected $listeners = ['notification-sent' => 'loadUnreadCount'];
+    protected NotificationServiceInterface $notificationService;
 
-    public function mount(NotificationServiceInterface $notificationService)
+    public function boot(NotificationServiceInterface $notificationService): void
     {
-        $this->loadUnreadCount($notificationService);
+        $this->notificationService = $notificationService;
     }
 
-    #[On('notification-sent')]
-    public function loadUnreadCount(NotificationServiceInterface $notificationService)
+    public function mount(): void
     {
-        $this->unreadCount = $notificationService->getUnreadCount(Auth::id());
+        $this->loadUnreadCount();
+    }
+
+    #[On(AppEventListener::NOTIFICATION_SENT)]
+    public function loadUnreadCount(): void
+    {
+        $result = $this->notificationService->getUnreadCount(Auth::id());
+        if ($result->succeeded()) {
+            $this->unreadCount = $result->data;
+        }
         $this->dispatch('$refresh');
     }
 
-    public function goToPreviousPage()
+    public function goToPreviousPage(): void
     {
         $this->previousPage();
     }
 
-    public function goToNextPage()
+    public function goToNextPage(): void
     {
         $this->nextPage();
     }
 
-    public function markAsRead(NotificationServiceInterface $notificationService, $notificationId)
+    public function markAsRead($notificationId): void
     {
-        $notificationService->markAsRead(Auth::id(), $notificationId);
-        $this->loadUnreadCount($notificationService);
+        $this->toastOnFailure($this->notificationService->markAsRead(Auth::id(), $notificationId));
+        $this->loadUnreadCount();
     }
 
-    public function markAllAsRead(NotificationServiceInterface $notificationService)
+    public function markAllAsRead(): void
     {
-        $notificationService->markAllAsRead(Auth::id());
-        $this->loadUnreadCount($notificationService);
-        $this->dispatch(AppEventListener::GLOBAL_TOAST, details: ['message' => 'Marked all notifications as read!', 'type' => 'success']);
+        $this->toastResponse($this->notificationService->markAllAsRead(Auth::id()));
+        $this->loadUnreadCount();
     }
 
-    public function deleteNotification(NotificationServiceInterface $notificationService, $notificationId)
+    public function deleteNotification($notificationId): void
     {
-        $notificationService->delete(Auth::id(), $notificationId);
-        $this->loadUnreadCount($notificationService);
-        $this->dispatch(AppEventListener::GLOBAL_TOAST, details: ['message' => 'Deleted notification!', 'type' => 'success']);
+        $this->toastResponse($this->notificationService->delete(Auth::id(), $notificationId));
+        $this->loadUnreadCount();
     }
 
-    public function deleteAllNotifications(NotificationServiceInterface $notificationService)
+    public function deleteAllNotifications(): void
     {
-        $notificationService->deleteAll(Auth::id());
-        $this->loadUnreadCount($notificationService);
-        $this->dispatch(AppEventListener::GLOBAL_TOAST, details: ['message' => 'Deleted all notifications!', 'type' => 'success']);
+        $this->toastResponse($this->notificationService->deleteAll(Auth::id()));
+        $this->loadUnreadCount();
     }
 
-    public function render(NotificationServiceInterface $notificationService)
+    public function render()
     {
-        $notifications = $notificationService->retrieveAll(Auth::id(), 10);
+        $result = $this->notificationService->retrieveAll(Auth::id(), self::PER_PAGE);
 
         return view('livewire.core.user-notifications', [
-            'notifications' => $notifications,
+            'notifications' => $result->data ?? new LengthAwarePaginator([], 0, self::PER_PAGE),
         ]);
     }
 }

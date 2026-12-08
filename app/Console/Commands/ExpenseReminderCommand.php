@@ -2,11 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Events\ExpenseReminderEvent;
-use App\Models\User;
-use App\Notifications\ExpenseReminderNotification;
-use App\Utils\Enums\NotificationType;
-use Carbon\Carbon;
+use App\Services\Reminder\ExpenseReminderServiceInterface;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -29,30 +25,23 @@ class ExpenseReminderCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(ExpenseReminderServiceInterface $reminderService): int
     {
         $logger = Log::channel('commandlog');
-
         $logger->info('Started expense check!');
 
-        $threshold = Carbon::now()->subDays(3);
+        $result = $reminderService->notifyInactiveUsers(3);
 
-        $users = User::whereDoesntHave('expenses', function ($query) use ($threshold) {
-            $query->where('created_at', '>=', $threshold);
-        })->get();
-
-        foreach ($users as $user) {
-            $message = "Hello {$user->name}, just a polite reminder. Remember to log your expenses!";
-
-            // Send and save the notification
-            $user->notify(new ExpenseReminderNotification($message, NotificationType::REMINDER));
-
-            //send realtime event
-            event(new ExpenseReminderEvent($user->id, $message,NotificationType::REMINDER));
-
-            $logger->info("Notification sent to: {$user->email}");
+        if ($result->failed()) {
+            $logger->error($result->message);
+            $this->error($result->message);
+            return self::FAILURE;
         }
 
-        $logger->info('Expense check completed!');
+        $summary = "Expense check completed! notified: " . ($result->meta['notified'] ?? 0);
+        $logger->info($summary);
+        $this->info($summary);
+
+        return self::SUCCESS;
     }
 }

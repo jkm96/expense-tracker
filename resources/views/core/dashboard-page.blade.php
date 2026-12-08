@@ -320,7 +320,7 @@
                 }
 
                 $.ajax({
-                    url: "/chart-data/pie",
+                    url: "{{ route('chart.data.pie') }}",
                     type: "GET",
                     data: filters,
                     success: function (response) {

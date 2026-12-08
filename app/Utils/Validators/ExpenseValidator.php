@@ -46,7 +46,7 @@ class ExpenseValidator
             'frequency' => ['required', Rule::in(ExpenseFrequency::cases())],
             'days' => $frequency === ExpenseFrequency::DAILY->value ? 'required|array|min:1' : 'nullable',
             'dayOfWeek' => $frequency === ExpenseFrequency::WEEKLY->value ? 'required|string|in:sunday,monday,tuesday,wednesday,thursday,friday,saturday' : 'nullable',
-            'dayOfMonth' => $frequency === ExpenseFrequency::MONTHLY->value ? 'required|integer|min:1|max:31' : 'nullable',
+            'dayOfMonth' => $frequency === ExpenseFrequency::MONTHLY->value ? 'required|date' : 'nullable',
         ];
     }
 
@@ -77,29 +77,27 @@ class ExpenseValidator
             'dayOfWeek.required' => 'Please select a day of the week for weekly expenses.',
             'dayOfWeek.in' => 'Invalid day of the week selected.',
 
-            'dayOfMonth.required' => 'Please specify a day of the month for monthly expenses.',
-            'dayOfMonth.integer' => 'The day of the month must be a number.',
-            'dayOfMonth.min' => 'The day of the month must be at least 1.',
-            'dayOfMonth.max' => 'The day of the month cannot be greater than 31.',
+            'dayOfMonth.required' => 'Please pick a date for monthly expenses.',
+            'dayOfMonth.date' => 'The monthly date must be a valid date.',
         ];
     }
 
     public static function exportRules(): array
     {
         return [
-            'exportFields.startDate' => 'required|date',
-            'exportFields.endDate' => 'required|date|after_or_equal:exportFields.startDate',
+            'startDate' => 'required|date',
+            'endDate' => 'required|date|after_or_equal:startDate',
         ];
     }
 
     public static function exportMessages(): array
     {
         return [
-            'exportFields.startDate.required' => 'The start date is required.',
-            'exportFields.startDate.date' => 'The start date must be a valid date.',
-            'exportFields.endDate.required' => 'The end date is required.',
-            'exportFields.endDate.date' => 'The end date must be a valid date.',
-            'exportFields.endDate.after_or_equal' => 'The end date must be after or equal to the start date.',
+            'startDate.required' => 'The start date is required.',
+            'startDate.date' => 'The start date must be a valid date.',
+            'endDate.required' => 'The end date is required.',
+            'endDate.date' => 'The end date must be a valid date.',
+            'endDate.after_or_equal' => 'The end date must be after or equal to the start date.',
         ];
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Auth\AuthService;
 use App\Services\Auth\AuthServiceInterface;
 use Illuminate\Http\Request;
 
@@ -44,10 +43,9 @@ class AuthController extends Controller
     {
         $token = $request->query('token');
 
-        [$success, $message] = $this->authService->verifyUserEmail($token);
+        $result = $this->authService->verifyUserEmail($token);
 
-        $status = $success ? 'success' : 'error';
-
-        return redirect()->route('login.user')->with($status, $message);
+        return redirect()->route('login.user')
+            ->with($result->succeeded() ? 'success' : 'error', $result->message);
     }
 }

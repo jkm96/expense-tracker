@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Utils\Enums\ExpenseCategory;
 use App\Utils\Enums\ExpenseFrequency;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class RecurringExpense extends Model
@@ -38,9 +37,24 @@ class RecurringExpense extends Model
         return $this->hasMany(Expense::class, 'recurring_expense_id')->orderByDesc('created_at');
     }
 
+    /**
+     * The schedule as an array. Rows saved before the schedule_config fix hold
+     * a JSON string inside the JSON column, so decode once more when needed.
+     */
+    public function schedule(): array
+    {
+        $config = $this->schedule_config;
+
+        if (is_string($config)) {
+            $config = json_decode($config, true);
+        }
+
+        return is_array($config) ? $config : [];
+    }
+
     public function getExecutionDaysAttribute()
     {
-        $config = json_decode($this->schedule_config, true);
+        $config = $this->schedule();
 
         if (!$config) {
             return null;
@@ -53,7 +67,9 @@ class RecurringExpense extends Model
             ExpenseFrequency::WEEKLY => isset($config['day_of_week'])
                 ? ucfirst($config['day_of_week'])
                 : null,
-            ExpenseFrequency::MONTHLY => Carbon::parse($config['day_of_month'])->format('D, d M Y h:i A') ?? null,
+            ExpenseFrequency::MONTHLY => isset($config['day_of_month'])
+                ? "Day {$config['day_of_month']} of every month"
+                : null,
             default => null,
         };
     }

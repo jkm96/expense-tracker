@@ -3,57 +3,138 @@
 namespace App\Services\Expense;
 
 use App\Models\Expense;
+use App\Services\Notifications\NotificationServiceInterface;
+use App\Support\BaseService;
+use App\Support\ServiceResponse;
 use App\Utils\Enums\ExpenseCategory;
-use Illuminate\Support\Facades\Auth;
+use App\Utils\Enums\NotificationType;
+use App\Utils\Helpers\ExpenseHelper;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
-class ExpenseService implements ExpenseServiceInterface
+class ExpenseService extends BaseService implements ExpenseServiceInterface
 {
-    public function fetchByUser(int $userId, array $params)
+    public function __construct(private readonly NotificationServiceInterface $notificationService)
     {
-        $filter = $params["filter"];
-        $search = $params["search"];
-        $page = $params["current_page"];
-        $perPage = $params["per_page"];
-        $query = Expense::where('user_id', $userId);
-
-        if ($filter !== 'all') {
-            $query->where('category', '=', ExpenseCategory::from($filter));
-        }
-
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('notes', 'like', "%{$search}%");
-            });
-        }
-
-        return $query->orderByDesc('date')->orderByDesc('created_at')->paginate($perPage, ['*'], 'page', $page);
-
     }
 
-    public function addOrUpdate(int $userId, array $data, ?int $expenseId): Expense
+    public function paginateForUser(int $userId, array $params): ServiceResponse
     {
-        $expenseData = array_merge($data, [
-            'user_id' => $userId,
+        return $this->execute(function () use ($userId, $params) {
+            $filter = $params['filter'] ?? 'all';
+            $search = $params['search'] ?? null;
+            $page = $params['current_page'] ?? 1;
+            $perPage = $params['per_page'] ?? 10;
+
+            $query = Expense::where('user_id', $userId);
+
+            if ($filter && $filter !== 'all') {
+                $query->where('category', '=', ExpenseCategory::from($filter));
+            }
+
+            if ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                });
+            }
+
+            return $query->orderByDesc('date')
+                ->orderByDesc('created_at')
+                ->paginate($perPage, ['*'], 'page', $page);
+        }, 'Unable to load expenses.', ['user_id' => $userId]);
+    }
+
+    public function loadGroupedPage(int $userId, array $params, Collection $existingGroups): ServiceResponse
+    {
+        $result = $this->paginateForUser($userId, $params);
+        if ($result->failed()) {
+            return $result;
+        }
+
+        $paginator = $result->data;
+
+        // Group the new page by year-month and merge it into the loaded groups
+        $newGroups = $paginator->getCollection()->groupBy(
+            fn ($expense) => Carbon::parse($expense->date)->format('Y - F')
+        );
+
+        $groups = collect($existingGroups);
+        foreach ($newGroups as $month => $group) {
+            $existing = collect($groups->get($month, collect()));
+            $groups[$month] = $existing->concat($group)->unique('id');
+        }
+
+        return $this->success([
+            'groups' => $groups,
+            'totals' => $groups->map(fn ($group) => $group->sum('amount')),
+            'total' => $paginator->total(),
+            'hasMorePages' => $paginator->hasMorePages(),
         ]);
+    }
 
-        if ($expenseId) {
-            $expense = Expense::where('id', $expenseId)->where('user_id', $userId)->firstOrFail();
-            $expense->update($expenseData);
+    public function find(int $userId, int $expenseId): ServiceResponse
+    {
+        return $this->execute(
+            fn () => Expense::where('id', $expenseId)->where('user_id', $userId)->firstOrFail(),
+            'Unable to load expense.',
+            ['user_id' => $userId, 'expense_id' => $expenseId],
+            $this->notFound('Expense not found.')
+        );
+    }
+
+    public function create(int $userId, array $data): ServiceResponse
+    {
+        return $this->execute(function () use ($userId, $data) {
+            $expense = Expense::create(array_merge($this->prepare($data), ['user_id' => $userId]));
+
+            $message = "A new expense {$expense->name} added on {$expense->created_at->format('Y-m-d h:i A')}";
+            $this->notificationService->notifyUser($userId, $message, NotificationType::INFO);
+
             return $expense;
-        }
-
-        return Expense::create($expenseData);
+        }, 'Unable to add expense.', ['user_id' => $userId], [], 'Expense added successfully!');
     }
 
-    public function delete(int $userId, int $expenseId): bool
+    public function update(int $userId, int $expenseId, array $data): ServiceResponse
     {
-        $expense = Expense::where('id', $expenseId)->where('user_id', $userId)->first();
-        return $expense ? $expense->delete() : false;
+        return $this->execute(function () use ($userId, $expenseId, $data) {
+            $expense = Expense::where('id', $expenseId)->where('user_id', $userId)->firstOrFail();
+            $expense->update($this->prepare($data));
+
+            return $expense;
+        },
+            'Unable to update expense.',
+            ['user_id' => $userId, 'expense_id' => $expenseId],
+            $this->notFound('Expense not found.'),
+            'Expense updated successfully!'
+        );
     }
 
-    public function find($expenseId)
+    public function delete(int $userId, int $expenseId): ServiceResponse
     {
-        return Expense::where('id', $expenseId)->where('user_id', Auth::id())->first();
+        return $this->execute(function () use ($userId, $expenseId) {
+            Expense::where('id', $expenseId)->where('user_id', $userId)->firstOrFail()->delete();
+
+            return null;
+        },
+            'Unable to delete expense.',
+            ['user_id' => $userId, 'expense_id' => $expenseId],
+            $this->notFound('Expense not found.'),
+            'Expense deleted successfully!'
+        );
+    }
+
+    private function prepare(array $data): array
+    {
+        return [
+            'name' => Str::title($data['name']),
+            'amount' => $data['amount'],
+            'date' => $data['date'],
+            'category' => $data['category'],
+            'notes' => !empty($data['notes'])
+                ? $data['notes']
+                : ExpenseHelper::generateDefaultNote($data['category'], $data['name']),
+        ];
     }
 }

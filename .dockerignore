@@ -1,0 +1,42 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# VCS and editor files
+.git
+.gitignore
+.idea
+.vscode
+.zed
+.fleet
+.nova
+
+# Rebuilt inside the image (composer install --no-dev, node build stage)
+vendor
+node_modules
+public/build
+public/hot
+public/storage
+
+# Runtime state
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing/*
+storage/app/*
+!storage/app/.gitignore
+!storage/app/public
+storage/app/public/*
+!storage/app/public/.gitignore
+bootstrap/cache/*.php
+
+# Not needed at runtime
+tests
+phpunit.xml
+.phpunit.result.cache
+docker-compose.yml
+Dockerfile
+.dockerignore
+*.log
