@@ -46,7 +46,8 @@ class ExpenseHelper
         $dayOfWeek = $scheduleConfig['day_of_week'] ?? null;
 
         if ($dayOfWeek) {
-            return Carbon::parse("next $dayOfWeek", $lastProcessed->timezone)->setTimeFromTimeString($timeOfDay);
+            // The chosen weekday after the last run (not after "now")
+            return $lastProcessed->copy()->next(ucfirst($dayOfWeek))->setTimeFromTimeString($timeOfDay);
         }
 
         return $lastProcessed->copy()->addWeek()->setTimeFromTimeString($timeOfDay);
@@ -57,20 +58,54 @@ class ExpenseHelper
         $dayOfMonth = $scheduleConfig['day_of_month'] ?? null;
 
         if ($dayOfMonth) {
-            return $lastProcessed->copy()->addMonth()->setDay($dayOfMonth)->setTimeFromTimeString($timeOfDay);
+            return self::nextMonthlyOccurrence($lastProcessed, (int)$dayOfMonth, $timeOfDay);
         }
 
-        return $lastProcessed->copy()->addMonth()->setTimeFromTimeString($timeOfDay);
+        return $lastProcessed->copy()->addMonthNoOverflow()->setTimeFromTimeString($timeOfDay);
     }
 
-    public static function isExecutionDay(Carbon $date, array $scheduleConfig): bool
+    /**
+     * The first moment after $after that falls on $dayOfMonth at $timeOfDay.
+     * Days past the end of a short month run on its last day (31 => 30 April, 28/29 February).
+     */
+    public static function nextMonthlyOccurrence(Carbon $after, int $dayOfMonth, string $timeOfDay): Carbon
     {
-        if (empty($scheduleConfig['days'])) {
-            return true;
+        $candidate = self::onDayOfMonth($after->copy(), $dayOfMonth)->setTimeFromTimeString($timeOfDay);
+
+        if ($candidate->lessThanOrEqualTo($after)) {
+            $candidate = self::onDayOfMonth($after->copy()->startOfMonth()->addMonthNoOverflow(), $dayOfMonth)
+                ->setTimeFromTimeString($timeOfDay);
         }
 
-        $dayOfWeek = strtolower($date->format('l')); // e.g., 'wednesday'
-        return in_array($dayOfWeek, array_map('strtolower', $scheduleConfig['days']));
+        return $candidate;
+    }
+
+    private static function onDayOfMonth(Carbon $date, int $dayOfMonth): Carbon
+    {
+        return $date->setDay(min($dayOfMonth, $date->daysInMonth));
+    }
+
+    /**
+     * Whether $date matches the schedule: one of the chosen days (daily),
+     * the chosen weekday (weekly) or the chosen day of the month (monthly).
+     */
+    public static function isExecutionDay(Carbon $date, array $scheduleConfig): bool
+    {
+        $dayName = strtolower($date->format('l')); // e.g., 'wednesday'
+
+        if (!empty($scheduleConfig['days'])) {
+            return in_array($dayName, array_map('strtolower', $scheduleConfig['days']));
+        }
+
+        if (!empty($scheduleConfig['day_of_week'])) {
+            return $dayName === strtolower($scheduleConfig['day_of_week']);
+        }
+
+        if (!empty($scheduleConfig['day_of_month'])) {
+            return $date->day === min((int)$scheduleConfig['day_of_month'], $date->daysInMonth);
+        }
+
+        return true;
     }
 
     public static function generateDefaultNote(string $category, string $name): string

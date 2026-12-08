@@ -2,17 +2,17 @@
 
 namespace App\Livewire\Core;
 
-use App\Models\AuditLog;
+use App\Livewire\Concerns\HandlesServiceResponse;
 use App\Services\Audit\AuditLogServiceInterface;
 use App\Utils\Enums\AuditAction;
-use Illuminate\Support\Arr;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class AuditLogManager extends Component
 {
-    use WithPagination;
+    use WithPagination, HandlesServiceResponse;
 
     public $search = '';
     public $actionFilter = 'all';
@@ -22,46 +22,58 @@ class AuditLogManager extends Component
     public $expandedLogs = [];
     public $filteredChanges = null;
 
-    public function mount()
+    protected AuditLogServiceInterface $auditLogService;
+
+    public function boot(AuditLogServiceInterface $auditLogService): void
+    {
+        $this->auditLogService = $auditLogService;
+    }
+
+    public function mount(): void
     {
         $this->auditActions = AuditAction::cases();
     }
 
-    public function toggleLog($logId)
+    public function toggleLog($logId): void
     {
         $this->expandedLogs[$logId] = !($this->expandedLogs[$logId] ?? false);
 
-        if ($this->expandedLogs[$logId]) {
-            $expandedLog = AuditLog::findOrFail($logId);
-            $excludedFields = ['user_id', 'created_at', 'updated_at', 'last_processed_at',
-                'next_process_at', 'schedule_config', 'recurring_expense_id'];
-
-            $changes = is_array($expandedLog->changes) ? $expandedLog->changes : json_decode($expandedLog->changes, true);
-
-            $this->filteredChanges[$logId] = Arr::except($changes ?? [], $excludedFields);
-        } else {
+        if (!$this->expandedLogs[$logId]) {
             unset($this->filteredChanges[$logId]);
+            return;
         }
+
+        $result = $this->auditLogService->getFilteredChanges(Auth::id(), (int)$logId);
+        if (!$this->toastOnFailure($result)) {
+            $this->expandedLogs[$logId] = false;
+            return;
+        }
+
+        $this->filteredChanges[$logId] = $result->data;
     }
 
-    public function updatingSearch()
+    public function updatingSearch(): void
     {
         $this->resetPage();
     }
 
-    public function updatingActionFilter()
+    public function updatingActionFilter(): void
     {
         $this->resetPage();
     }
 
-    public function render(AuditLogServiceInterface $auditLogService)
+    public function render()
     {
-        $auditLogs = $auditLogService->getUserAuditLogs([
-            "search" => $this->search,
-            "action" => $this->actionFilter,
-            "per_page" => $this->perPage
+        $result = $this->auditLogService->getUserAuditLogs(Auth::id(), [
+            'search' => $this->search,
+            'action' => $this->actionFilter,
+            'per_page' => $this->perPage,
         ]);
 
-        return view('livewire.core.audit-log-manager', compact('auditLogs'));
+        $this->toastOnFailure($result);
+
+        return view('livewire.core.audit-log-manager', [
+            'auditLogs' => $result->data ?? new LengthAwarePaginator([], 0, $this->perPage),
+        ]);
     }
 }

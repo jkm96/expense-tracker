@@ -2,19 +2,20 @@
 
 namespace App\Services\Auth;
 
-use App\Models\User;
+use App\Support\ServiceResponse;
 
 interface AuthServiceInterface
 {
-    public function registerUser(array $data): User;
+    /** data: the new User. */
+    public function registerUser(array $data): ServiceResponse;
 
-    public function verifyUserEmail(string $token): array;
+    public function verifyUserEmail(?string $token): ServiceResponse;
 
-    public function login(string $identifier, string $password): bool;
+    public function login(string $identifier, string $password): ServiceResponse;
 
-    public function logoutUser(): void;
+    public function logoutUser(): ServiceResponse;
 
-    public function resetPassword(array $data): bool;
+    public function resetPassword(array $data): ServiceResponse;
 
-    public function sendPasswordResetLink(string $email): void;
+    public function sendPasswordResetLink(string $email): ServiceResponse;
 }

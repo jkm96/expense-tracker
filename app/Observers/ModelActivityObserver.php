@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use App\Utils\Enums\AuditAction;
 use App\Utils\Enums\ExpenseCategory;
 use BackedEnum;
@@ -30,12 +31,21 @@ class ModelActivityObserver
     private function logActivity(Model $model, AuditAction $action)
     {
         $user = Auth::user();
-        $userId = $user?->id ?? ($model->user_id ?? null);
-        $username = ucfirst($user?->username ?? 'System');
+        $isUserModel = $model instanceof User;
+
+        // Without a logged-in user (registration, email verification, jobs) the
+        // record's owner is the user itself, or the model's user_id.
+        $userId = $user?->id ?? ($isUserModel ? $model->id : ($model->user_id ?? null));
+        if ($userId === null) {
+            return; // audit_logs.user_id is required: nothing to attribute it to
+        }
+
+        $username = ucfirst($user?->username ?? ($isUserModel ? $model->username : 'System'));
         $tableName = Str::title(str_replace('_',' ',$model->getTable()));
         $changes = null;
 
-        $original = collect($model->getOriginal())->map(function ($value) {
+        // Raw values, like getAttributes() below: cast values (arrays, enums) can't be diffed as strings
+        $original = collect($model->getRawOriginal())->map(function ($value) {
             return $value instanceof BackedEnum ? $value->value : $value;
         });
 

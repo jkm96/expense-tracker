@@ -2,16 +2,14 @@
 
 namespace App\Livewire\Auth;
 
-use App\Models\User;
+use App\Livewire\Concerns\HandlesServiceResponse;
 use App\Services\Auth\AuthServiceInterface;
-use App\Utils\Constants\AppEventListener;
-use App\Utils\Constants\MessageType;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
 
 class ResetPassword extends Component
 {
+    use HandlesServiceResponse;
+
     public $email;
     public $password;
     public $password_confirmation;
@@ -30,25 +28,19 @@ class ResetPassword extends Component
             'token' => 'required',
         ]);
 
-        $success = $authService->resetPassword([
+        $result = $authService->resetPassword([
             'email' => $this->email,
             'password' => $this->password,
+            'password_confirmation' => $this->password_confirmation,
             'token' => $this->token,
         ]);
 
-        if (!$success) {
-            $this->dispatch(AppEventListener::GLOBAL_TOAST, details: [
-                'message' => 'Invalid or expired token.',
-                'type' => MessageType::ERROR,
-            ]);
+        if (!$this->toastResponse($result)) {
             return redirect()->back();
         }
 
-        $this->dispatch(AppEventListener::GLOBAL_TOAST, details: [
-            'message' => 'Password reset successfully.',
-            'type' => MessageType::SUCCESS,
-        ]);
         $this->dispatch('delayed-redirect', route('login.user'));
+        return null;
     }
 
     public function render()

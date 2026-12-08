@@ -2,19 +2,15 @@
 
 namespace App\Livewire\Auth;
 
-use App\Jobs\DispatchEmailNotificationsJob;
-use App\Models\User;
-use App\Models\UserVerification;
+use App\Livewire\Concerns\HandlesServiceResponse;
 use App\Services\Auth\AuthServiceInterface;
-use App\Utils\Constants\AppEmailType;
-use App\Utils\Constants\AppEventListener;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Livewire\Component;
 
 class RegisterUser extends Component
 {
+    use HandlesServiceResponse;
+
     public $username;
     public $email;
     public $password;
@@ -26,7 +22,7 @@ class RegisterUser extends Component
         return view('livewire.auth.register-user');
     }
 
-    public function registerUser(AuthServiceInterface $authService)
+    public function registerUser(AuthServiceInterface $authService): void
     {
         $this->validate([
             'username' => 'required|string|max:255',
@@ -34,16 +30,15 @@ class RegisterUser extends Component
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $authService->registerUser([
+        $result = $authService->registerUser([
             'username' => $this->username,
             'email' => $this->email,
             'password' => $this->password,
         ]);
 
-        $this->dispatch(AppEventListener::GLOBAL_TOAST, details: [
-            'message' => 'Account created successfully!',
-            'type' => 'success'
-        ]);
+        if (!$this->toastResponse($result)) {
+            return;
+        }
 
         $this->reset(['username', 'email', 'password', 'password_confirmation']);
         $this->isCreated = true;

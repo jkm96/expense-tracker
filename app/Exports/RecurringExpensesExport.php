@@ -2,25 +2,25 @@
 
 namespace App\Exports;
 
-use App\Models\Expense;
 use App\Models\RecurringExpense;
 use App\Utils\Enums\ExpenseFrequency;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
 class RecurringExpensesExport implements FromCollection, WithHeadings, WithMapping
 {
+    protected $userId;
     protected $startDate;
     protected $endDate;
     protected $category;
     protected $frequency;
 
-    public function __construct($startDate, $endDate, $category,$frequency)
+    public function __construct(int $userId, $startDate, $endDate, $category, $frequency)
     {
+        $this->userId = $userId;
         $this->startDate = $startDate;
         $this->endDate = $endDate;
         $this->category = $category;
@@ -31,7 +31,7 @@ class RecurringExpensesExport implements FromCollection, WithHeadings, WithMappi
     */
     public function collection()
     {
-        $query = RecurringExpense::where('user_id', Auth::id())->whereBetween('created_at', [
+        $query = RecurringExpense::where('user_id', $this->userId)->whereBetween('created_at', [
             $this->startDate,
             $this->endDate
         ]);

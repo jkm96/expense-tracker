@@ -6,163 +6,179 @@ use App\Jobs\DispatchEmailNotificationsJob;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\UserVerification;
+use App\Support\BaseService;
+use App\Support\ServiceResponse;
 use App\Utils\Constants\AppEmailType;
 use App\Utils\Enums\AuditAction;
 use Carbon\Carbon;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 
-class AuthService implements AuthServiceInterface
+class AuthService extends BaseService implements AuthServiceInterface
 {
-    public function registerUser(array $data): User
+    private const RESET_LINK_SENT = 'A password reset link has been sent to your email';
+
+    public function registerUser(array $data): ServiceResponse
     {
-        $user = User::create([
-            'username' => $data['username'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-            'is_active' => 1,
-        ]);
-
-        $token = Str::random(100);
-        UserVerification::create([
-            'user_id' => $user->id,
-            'token' => $token,
-        ]);
-
-        $verificationUrl = route('email.verification', ['token' => $token]);
-
-        DispatchEmailNotificationsJob::dispatch([
-            'type' => AppEmailType::USER_VERIFICATION,
-            'recipientEmail' => $user->email,
-            'username' => $user->username,
-            'verificationUrl' => $verificationUrl,
-        ]);
-
-        return $user;
-    }
-
-    public function verifyUserEmail($token): array
-    {
-        $verification = UserVerification::where('token', $token)->first();
-
-        if (!$verification) {
-            return [false, 'Verification token has expired.'];
-        }
-
-        $user = $verification->user;
-        $expired = Carbon::parse($verification->created_at)->addDays(7)->lt(Carbon::now());
-
-        if ($expired) {
-            $verification->delete();
-            return [false, 'Verification token has expired.'];
-        }
-
-        if (!$user->is_email_verified) {
-            $user->update([
-                'is_email_verified' => true,
-                'email_verified_at' => Carbon::now(),
+        return $this->execute(function () use ($data) {
+            $user = User::create([
+                'username' => $data['username'],
+                'email' => $data['email'],
+                'password' => Hash::make($data['password']),
+                'is_active' => 1,
             ]);
-        }
 
-        return [true, 'message' => 'Email verified successfully.'];
+            $token = Str::random(100);
+            UserVerification::create([
+                'user_id' => $user->id,
+                'token' => $token,
+            ]);
+
+            DispatchEmailNotificationsJob::dispatch([
+                'type' => AppEmailType::USER_VERIFICATION,
+                'recipientEmail' => $user->email,
+                'username' => $user->username,
+                'verificationUrl' => route('email.verification', ['token' => $token]),
+            ]);
+
+            return $user;
+        }, 'Unable to create your account.', ['email' => $data['email'] ?? null], [], 'Account created successfully!');
     }
 
-    public function login(string $identifier, string $password): bool
+    public function verifyUserEmail(?string $token): ServiceResponse
     {
-        $credentials = filter_var($identifier, FILTER_VALIDATE_EMAIL)
-            ? ['email' => $identifier, 'password' => $password, 'is_email_verified' => 1, 'is_active' => 1]
-            : ['username' => $identifier, 'password' => $password, 'is_email_verified' => 1, 'is_active' => 1];
+        return $this->execute(function () use ($token) {
+            $verification = $token ? UserVerification::where('token', $token)->first() : null;
 
-        if (!Auth::attempt($credentials)) {
-            return false;
-        }
+            if (!$verification) {
+                return $this->error('Verification token has expired.');
+            }
 
-        session()->regenerate();
+            $user = $verification->user;
+            $expired = Carbon::parse($verification->created_at)->addDays(7)->lt(Carbon::now());
 
-        $userId = Auth::id();
-        AuditLog::log(
-            AuditAction::AUTH,
-            $identifier,
-            $userId,
-            'User logged in successfully',
-            'User',
-            $userId,
-            ['identifier' => $identifier, 'ip' => request()->ip()]
-        );
+            if ($expired) {
+                $verification->delete();
+                return $this->error('Verification token has expired.');
+            }
 
-        return true;
+            if (!$user->is_email_verified) {
+                $user->update([
+                    'is_email_verified' => true,
+                    'email_verified_at' => Carbon::now(),
+                ]);
+            }
+
+            return $this->success($user, 'Email verified successfully.');
+        }, 'Unable to verify your email.');
     }
 
-    public function logoutUser(): void
+    public function login(string $identifier, string $password): ServiceResponse
     {
-        $user = Auth::user();
+        return $this->execute(function () use ($identifier, $password) {
+            $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+            $credentials = [$field => $identifier, 'password' => $password, 'is_email_verified' => 1, 'is_active' => 1];
 
-        AuditLog::log(
-            AuditAction::AUTH,
-            $user->username,
-            $user->id,
-            'User logged out successfully',
-            'User',
-            $user->id,
-            ['identifier' => $user->username, 'ip' => request()->ip()]
-        );
+            if (!Auth::attempt($credentials)) {
+                return $this->error('Invalid credentials!');
+            }
 
-        Auth::logout();
-        Session::flush();
+            session()->regenerate();
+
+            $userId = Auth::id();
+            AuditLog::log(
+                AuditAction::AUTH,
+                $identifier,
+                $userId,
+                'User logged in successfully',
+                'User',
+                $userId,
+                ['identifier' => $identifier, 'ip' => request()->ip()]
+            );
+
+            return $this->success(Auth::user(), 'Welcome, ' . $identifier);
+        }, 'Unable to log you in.', ['identifier' => $identifier]);
     }
 
-    public function resetPassword(array $data): bool
+    public function logoutUser(): ServiceResponse
     {
-        $resetEntry = DB::table('password_reset_tokens')
-            ->where('email', $data['email'])
-            ->where('token', $data['token'])
-            ->first();
+        return $this->execute(function () {
+            $user = Auth::user();
 
-        if (!$resetEntry) {
-            return false;
-        }
+            if ($user) {
+                AuditLog::log(
+                    AuditAction::AUTH,
+                    $user->username,
+                    $user->id,
+                    'User logged out successfully',
+                    'User',
+                    $user->id,
+                    ['identifier' => $user->username, 'ip' => request()->ip()]
+                );
+            }
 
-        User::where('email', $data['email'])->update([
-            'password' => Hash::make($data['password']),
-        ]);
+            Auth::logout();
+            Session::flush();
 
-        DB::table('password_reset_tokens')->where('email', $data['email'])->delete();
-
-        return true;
+            return null;
+        }, 'Unable to log you out.', [], [], 'You have been logged out successfully.');
     }
 
-    public function sendPasswordResetLink(string $email): void
+    public function resetPassword(array $data): ServiceResponse
     {
-        $email = trim($email);
-        $user = User::where('email', $email)->first();
+        return $this->execute(function () use ($data) {
+            // The broker checks the hashed token and its expiry (config auth.passwords.users.expire)
+            $status = Password::broker()->reset(
+                [
+                    'email' => $data['email'],
+                    'password' => $data['password'],
+                    'password_confirmation' => $data['password_confirmation'] ?? $data['password'],
+                    'token' => $data['token'],
+                ],
+                function (User $user, string $password) {
+                    $user->forceFill(['password' => Hash::make($password)])->save();
+                }
+            );
 
-        if (!$user) {
-            // Fake a delay and exit early for security
-            return;
-        }
+            if ($status !== Password::PASSWORD_RESET) {
+                return $this->error('Invalid or expired token.');
+            }
 
-        $token = Str::random(164);
-        DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $email],
-            ['token' => $token, 'created_at' => Carbon::now()]
-        );
-
-        $resetUrl = route('reset.password', ['email' => $email, 'token' => $token]);
-        Log::info($resetUrl);
-
-        $details = [
-            'type' => AppEmailType::USER_FORGOT_PASSWORD,
-            'recipientEmail' => $email,
-            'username' => $user->username,
-            'resetPassUrl' => $resetUrl,
-        ];
-
-        DispatchEmailNotificationsJob::dispatch($details);
+            return null;
+        }, 'Unable to reset your password.', ['email' => $data['email'] ?? null], [], 'Password reset successfully.');
     }
 
+    public function sendPasswordResetLink(string $email): ServiceResponse
+    {
+        return $this->execute(function () use ($email) {
+            $email = trim($email);
+            $user = User::where('email', $email)->first();
+
+            // Unknown emails and repeated requests get the same answer, so the
+            // form reveals neither which emails exist nor the throttle
+            if (!$user) {
+                return $this->success(null, self::RESET_LINK_SENT);
+            }
+
+            $tokens = Password::broker()->getRepository();
+            if ($tokens->recentlyCreatedToken($user)) {
+                return $this->success(null, self::RESET_LINK_SENT);
+            }
+
+            // Stored hashed; only the emailed link carries the plain token
+            $token = $tokens->create($user);
+
+            DispatchEmailNotificationsJob::dispatch([
+                'type' => AppEmailType::USER_FORGOT_PASSWORD,
+                'recipientEmail' => $email,
+                'username' => $user->username,
+                'resetPassUrl' => route('reset.password', ['email' => $email, 'token' => $token]),
+            ]);
+
+            return null;
+        }, 'Unable to send the password reset link.', [], [], self::RESET_LINK_SENT);
+    }
 }

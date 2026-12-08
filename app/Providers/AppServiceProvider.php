@@ -15,8 +15,16 @@ use App\Services\Dashboard\DashboardService;
 use App\Services\Dashboard\DashboardServiceInterface;
 use App\Services\Expense\ExpenseService;
 use App\Services\Expense\ExpenseServiceInterface;
+use App\Services\Expense\RecurringExpenseService;
+use App\Services\Expense\RecurringExpenseServiceInterface;
+use App\Services\Export\ExportService;
+use App\Services\Export\ExportServiceInterface;
 use App\Services\Notifications\NotificationService;
 use App\Services\Notifications\NotificationServiceInterface;
+use App\Services\Reminder\ExpenseReminderService;
+use App\Services\Reminder\ExpenseReminderServiceInterface;
+use App\Services\Session\SessionService;
+use App\Services\Session\SessionServiceInterface;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -31,6 +39,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ExpenseServiceInterface::class, ExpenseService::class);
         $this->app->bind(AuditLogServiceInterface::class, AuditLogService::class);
         $this->app->bind(NotificationServiceInterface::class, NotificationService::class);
+        $this->app->bind(SessionServiceInterface::class, SessionService::class);
+        $this->app->bind(RecurringExpenseServiceInterface::class, RecurringExpenseService::class);
+        $this->app->bind(ExportServiceInterface::class, ExportService::class);
+        $this->app->bind(ExpenseReminderServiceInterface::class, ExpenseReminderService::class);
     }
 
     /**

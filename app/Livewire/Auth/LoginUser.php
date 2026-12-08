@@ -2,15 +2,14 @@
 
 namespace App\Livewire\Auth;
 
-use App\Models\AuditLog;
+use App\Livewire\Concerns\HandlesServiceResponse;
 use App\Services\Auth\AuthServiceInterface;
-use App\Utils\Constants\AppEventListener;
-use App\Utils\Enums\AuditAction;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 class LoginUser extends Component
 {
+    use HandlesServiceResponse;
+
     public $identifier; // Username or email
     public $password;
 
@@ -21,19 +20,12 @@ class LoginUser extends Component
             'password' => 'required|string|min:6',
         ]);
 
-        if ($authService->login($this->identifier, $this->password)) {
-            $this->dispatch(AppEventListener::GLOBAL_TOAST, details: [
-                'message' => 'Welcome, ' . $this->identifier,
-                'type' => 'success'
-            ]);
-            session()->flash('success', 'Welcome, ' . $this->identifier);
+        $result = $authService->login($this->identifier, $this->password);
+
+        if ($this->toastResponse($result)) {
+            session()->flash('success', $result->message);
             return redirect()->intended(route('user.dashboard'));
         }
-
-        $this->dispatch(AppEventListener::GLOBAL_TOAST, details: [
-            'message' => 'Invalid credentials!',
-            'type' => 'error'
-        ]);
 
         $this->reset(['identifier', 'password']);
         return redirect()->back();

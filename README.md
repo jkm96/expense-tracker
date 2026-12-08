@@ -22,7 +22,14 @@ The **Expense Tracker** is a simple web application to track and categorize dail
 
 ### Expense Management:
 - Create, read, update, and delete (CRUD) operations for expenses
-- Grouping expenses by year
+- Grouping expenses by month, with search and category filters
+- Export expenses to Excel
+
+### Recurring Expenses:
+- Daily (chosen weekdays), weekly (a chosen weekday) and monthly (a chosen day; the 29th to 31st run on the last day of shorter months) schedules
+- Expenses are generated automatically by a scheduled command
+- Stop/resume a recurring expense and see the expenses it generated
+- Export recurring expenses to Excel
 
 ### Dashboard with Visual Insights:
 - Expense tracking by category
@@ -33,6 +40,68 @@ The **Expense Tracker** is a simple web application to track and categorize dail
 - View in app notifications from various actions.
 - Manage notifications - Mark one/all as read, delete one/all.
 - Notifications are displayed in the UI with a dynamic counter.
+
+## Architecture
+
+Business logic lives in services. Livewire components and controllers only validate input, call a service and render the result.
+
+```
+app/
+├── Support/
+│   ├── ServiceResponse.php      # the return type of every service method
+│   └── BaseService.php          # success()/error()/execute() helpers
+├── Services/                    # one folder per domain, each an interface + implementation
+│   ├── Audit/  Auth/  Dashboard/  Expense/  Export/  Notifications/  Reminder/  Session/
+├── Livewire/
+│   ├── Concerns/HandlesServiceResponse.php   # toast(), toastResponse(), toastOnFailure()
+│   ├── Auth/                                 # login, register, logout, forgot/reset password
+│   └── Core/
+│       ├── Expense/            # ExpenseList, ExpenseForm, ExpenseDetails, DeleteExpense, ExportExpenses
+│       ├── RecurringExpense/   # RecurringExpenseList, RecurringExpenseForm, RecurringExpenseDetails,
+│       │                       # ToggleRecurringExpense, DeleteRecurringExpense, ExportRecurringExpenses
+│       ├── Settings/           # ActiveSessions, LogoutOtherDevices
+│       └── AuditLogManager, DashboardManager, UserNotifications
+└── Console/Commands/           # thin wrappers around RecurringExpenseService / ExpenseReminderService
+```
+
+### Services and `ServiceResponse`
+Every service extends `App\Support\BaseService` and returns an `App\Support\ServiceResponse` (`success`, `message`, `data`, `errors`, `meta`). Services never throw to their callers: `execute()` logs unexpected exceptions and returns an error response. The `notFound()` handler turns a missing or not-owned record into a "not found" error.
+
+```php
+public function delete(int $userId, int $expenseId): ServiceResponse
+{
+    return $this->execute(function () use ($userId, $expenseId) {
+        Expense::where('id', $expenseId)->where('user_id', $userId)->firstOrFail()->delete();
+        return null;
+    }, 'Unable to delete expense.', ['expense_id' => $expenseId],
+       $this->notFound('Expense not found.'), 'Expense deleted successfully!');
+}
+```
+
+Callers check the response:
+
+```php
+$result = $this->expenseService->delete(Auth::id(), $this->expenseId);
+if ($this->toastResponse($result)) {          // toasts the success or error message
+    $this->dispatch(AppEventListener::EXPENSE_DELETED);
+}
+```
+
+Services are bound to their interfaces in `AppServiceProvider`. Components inject them in `boot()`:
+
+```php
+protected ExpenseServiceInterface $expenseService;
+
+public function boot(ExpenseServiceInterface $expenseService): void
+{
+    $this->expenseService = $expenseService;
+}
+```
+
+### Rules
+- Livewire components never import `App\Models` or query the database. Services may return models in `data`, so Blade can keep using accessors and enums.
+- Every service query is scoped to the user it acts for.
+- Each Livewire component does one job. A list component and its modals are siblings on the page and talk through the events in `App\Utils\Constants\AppEventListener`. For example, the list dispatches `open-expense-form` and the form answers with `expense-saved`.
 
 ## Setup & Installation
 
@@ -104,6 +173,24 @@ npm run dev
 
 Access the app at: `http://localhost:8000`
 
+## Testing
+
+The tests use an in-memory sqlite database (see `phpunit.xml`), so they never touch your MySQL data:
+
+```bash
+php artisan test
+```
+
+This needs the `pdo_sqlite` PHP extension (`sudo apt install php8.4-sqlite3` on Debian/Ubuntu/Kali). Without it, run the tests in a container:
+
+```bash
+docker run --rm -u $(id -u):$(id -g) -v "$PWD":/app -w /app php:8.4-cli php artisan test
+```
+
+- `tests/Unit`: `ServiceResponse`, `BaseService::execute()` and the schedule calculations in `ExpenseHelper`
+- `tests/Feature/Services`: one test class per service (success, failure and ownership paths)
+- `tests/Feature/Livewire`: the expense, recurring expense and settings components
+
 ## Usage Instructions
 1. Register a new account or log in.
 2. Navigate to the expense page to manage expenses and use the dashboard page to view expense analytics.
@@ -131,7 +218,7 @@ php artisan cache:clear
 
 ## Future Enhancements
 - Expense categories customization
-- Exporting expense reports (CSV, PDF)
+- Exporting expense reports as CSV and PDF (Excel export is available)
 
 ## Contact
 For questions or support, open an issue in the repository or reach out via email **jkm96.dev@gmail.com**.

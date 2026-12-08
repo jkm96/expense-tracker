@@ -2,21 +2,24 @@
 
 namespace App\Livewire\Auth;
 
-use App\Models\AuditLog;
+use App\Livewire\Concerns\HandlesServiceResponse;
 use App\Services\Auth\AuthServiceInterface;
-use App\Utils\Enums\AuditAction;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Session;
 use Livewire\Component;
 
 class LogoutUser extends Component
 {
+    use HandlesServiceResponse;
+
     public function logout(AuthServiceInterface $authService)
     {
-        $authService->logoutUser();
+        $result = $authService->logoutUser();
 
-        return redirect()->route('login.user')
-            ->with('success', 'You have been logged out successfully.');
+        if ($result->failed()) {
+            $this->toastOnFailure($result);
+            return null;
+        }
+
+        return redirect()->route('login.user')->with('success', $result->message);
     }
 
     public function render()

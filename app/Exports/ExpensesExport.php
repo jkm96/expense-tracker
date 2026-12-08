@@ -4,19 +4,20 @@ namespace App\Exports;
 
 use App\Models\Expense;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
 class ExpensesExport implements FromCollection, WithHeadings, WithMapping
 {
+    protected $userId;
     protected $startDate;
     protected $endDate;
     protected $category;
 
-    public function __construct($startDate, $endDate, $category)
+    public function __construct(int $userId, $startDate, $endDate, $category)
     {
+        $this->userId = $userId;
         $this->startDate = $startDate;
         $this->endDate = $endDate;
         $this->category = $category;
@@ -24,7 +25,7 @@ class ExpensesExport implements FromCollection, WithHeadings, WithMapping
 
     public function collection()
     {
-        $query = Expense::where('user_id', Auth::id())->whereBetween('date', [
+        $query = Expense::where('user_id', $this->userId)->whereBetween('date', [
             $this->startDate,
             $this->endDate
         ]);
