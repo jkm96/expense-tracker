@@ -112,18 +112,4 @@
         </div>
     @endif
 
-    @script
-    <script>
-        $(document).ready(function () {
-            let recurringFormState = JSON.parse(localStorage.getItem('showRecurringForm'));
-            if (recurringFormState && recurringFormState.showForm === true) {
-                $wire.dispatch('open-recurring-form', {recurringExpenseId: recurringFormState.recurringExpenseId ?? null});
-            }
-        });
-
-        $wire.on('recurring-form-updated', (event) => {
-            localStorage.setItem('showRecurringForm', JSON.stringify(event.details));
-        });
-    </script>
-    @endscript
 </div>

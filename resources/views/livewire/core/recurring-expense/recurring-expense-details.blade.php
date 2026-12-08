@@ -73,18 +73,4 @@
             </div>
         @endif
 
-    @script
-    <script>
-        $(document).ready(function () {
-            let recurringViewState = JSON.parse(localStorage.getItem('showRecurringDetails'));
-            if (recurringViewState && recurringViewState.showModal === true && recurringViewState.recurringExpenseId) {
-                $wire.dispatch('show-recurring-details', {recurringExpenseId: recurringViewState.recurringExpenseId});
-            }
-        });
-
-        $wire.on('recurring-details-updated', (event) => {
-            localStorage.setItem('showRecurringDetails', JSON.stringify(event.details));
-        });
-    </script>
-    @endscript
 </div>

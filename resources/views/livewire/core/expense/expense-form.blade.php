@@ -66,18 +66,4 @@
         </div>
     @endif
 
-    @script
-    <script>
-        $(document).ready(function () {
-            let modalStateDetails = JSON.parse(localStorage.getItem('showExpenseForm'));
-            if (modalStateDetails && modalStateDetails.showForm === true) {
-                $wire.dispatch('open-expense-form', {expenseId: modalStateDetails.expenseId ?? null});
-            }
-        });
-
-        $wire.on('expense-form-updated', (event) => {
-            localStorage.setItem('showExpenseForm', JSON.stringify(event.details));
-        });
-    </script>
-    @endscript
 </div>

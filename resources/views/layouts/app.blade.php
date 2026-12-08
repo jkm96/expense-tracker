@@ -1,116 +1,47 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="user-id" content="{{ auth()->id() }}">
-    <title>Expense Tracker</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@hasSection('title')@yield('title') · @endif{{ config('app.name', 'Expense Tracker') }}</title>
+
+    <!-- Theme: applied before paint to avoid a flash. Dark is the default
+         until every page supports the light theme. -->
+    <script>
+        document.documentElement.classList.toggle('dark', (localStorage.getItem('theme') ?? 'dark') === 'dark');
+    </script>
 
     <!-- Favicon Links -->
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}" />
-    <link rel="manifest" href="{{ asset('site.webmanifest') }}" />
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}"/>
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}"/>
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}"/>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,600&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet"/>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <!-- Livewire Styles -->
     @livewireStyles
-
-    <!--- jquery section---->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-    <!--- font-awesome section---->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-
-    <!--- apex charts section---->
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-
-    <!--- toast section---->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-    <link rel="stylesheet" type="text/css"
-          href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/js/toastr.min.js"></script>
 </head>
-<body class="font-sans antialiased flex flex-col min-h-screen text-white bg-gray-800">
+<body class="flex min-h-screen flex-col bg-gray-50 font-sans text-gray-900 antialiased dark:bg-gray-800 dark:text-white">
 
-<!-- Navigation bar -->
+<a href="#main-content"
+   class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-md focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-white">
+    Skip to content
+</a>
+
 @include('navs.navbar')
 
-<!-- Main Content Section -->
-<main class="flex-grow">
+<main id="main-content" class="flex-grow" tabindex="-1">
     @yield('content')
 </main>
 
-<!-- Footer -->
 @include('navs.footer')
 
-<!-- Livewire Scripts -->
+<x-toast-stack/>
+
 @livewireScripts
-
-<script>
-    document.addEventListener('livewire:init', () => {
-        Livewire.on('notification-sent', () => {
-            console.log('Notification received event triggered!');
-        });
-        Livewire.on('global-toast', (event) => {
-            toastr.options = {
-                "closeButton": true,
-                "progressBar": true
-            };
-            if (event.details.type === 'success'){
-                toastr.success(event.details.message);
-            }
-            if (event.details.type === 'error'){
-                toastr.error(event.details.message);
-            }
-            if (event.details.type === 'warning'){
-                toastr.warning(event.details.message);
-            }
-            if (event.details.type === 'info'){
-                toastr.info(event.details.message);
-            }
-        });
-    });
-</script>
-
-<script type="text/javascript">
-    $(document).ready(function () {
-        @if(Session::has('success'))
-            toastr.options = {
-            "closeButton": true,
-            "progressBar": true
-        };
-        toastr.success("{{ session('success') }}");
-        @endif
-
-            @if(Session::has('error'))
-            toastr.options = {
-            "closeButton": true,
-            "progressBar": true
-        };
-        toastr.error("{{ session('error') }}");
-        @endif
-
-            @if(Session::has('info'))
-            toastr.options = {
-            "closeButton": true,
-            "progressBar": true
-        };
-        toastr.info("{{ session('info') }}");
-        @endif
-
-            @if(Session::has('warning'))
-            toastr.options = {
-            "closeButton": true,
-            "progressBar": true
-        };
-        toastr.warning("{{ session('warning') }}");
-        @endif
-    });
-</script>
-
 </body>
 </html>

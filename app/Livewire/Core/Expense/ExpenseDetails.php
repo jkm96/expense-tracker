@@ -41,22 +41,12 @@ class ExpenseDetails extends Component
 
         $this->selectedExpense = $result->data;
         $this->showDetailsModal = true;
-        $this->dispatchModalState($expenseId);
     }
 
     public function close(): void
     {
         $this->showDetailsModal = false;
         $this->selectedExpense = null;
-        $this->dispatchModalState(null);
-    }
-
-    private function dispatchModalState($expenseId): void
-    {
-        $this->dispatch(AppEventListener::VIEW_EXPENSE_MODAL, details: [
-            'showModal' => $this->showDetailsModal,
-            'expenseId' => $expenseId,
-        ]);
     }
 
     public function render()

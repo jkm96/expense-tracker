@@ -2,7 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+[x-cloak] {
+    display: none !important;
+}
+
+/* Keep browser autofill readable in both themes */
 input:-webkit-autofill {
-    box-shadow: 0 0 0px 1000px #1f2937 inset !important; /* bg-gray-800 */
-    -webkit-text-fill-color: white !important;
+    box-shadow: 0 0 0 1000px #ffffff inset !important;
+    -webkit-text-fill-color: #111827 !important;
+}
+
+.dark input:-webkit-autofill {
+    box-shadow: 0 0 0 1000px #1f2937 inset !important; /* gray-800 */
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

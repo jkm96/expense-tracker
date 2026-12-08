@@ -35,18 +35,4 @@
             </div>
         @endif
 
-    @script
-    <script>
-        $(document).ready(function () {
-            let expenseViewState = JSON.parse(localStorage.getItem('showExpenseDetails'));
-            if (expenseViewState && expenseViewState.showModal === true && expenseViewState.expenseId) {
-                $wire.dispatch('show-expense-details', {expenseId: expenseViewState.expenseId});
-            }
-        });
-
-        $wire.on('expense-details-updated', (event) => {
-            localStorage.setItem('showExpenseDetails', JSON.stringify(event.details));
-        });
-    </script>
-    @endscript
 </div>

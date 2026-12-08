@@ -41,22 +41,12 @@ class RecurringExpenseDetails extends Component
 
         $this->selectedExpense = $result->data;
         $this->showDetailsModal = true;
-        $this->dispatchModalState($recurringExpenseId);
     }
 
     public function close(): void
     {
         $this->showDetailsModal = false;
         $this->selectedExpense = null;
-        $this->dispatchModalState(null);
-    }
-
-    private function dispatchModalState($recurringExpenseId): void
-    {
-        $this->dispatch(AppEventListener::VIEW_RECURRING_MODAL, details: [
-            'showModal' => $this->showDetailsModal,
-            'recurringExpenseId' => $recurringExpenseId,
-        ]);
     }
 
     public function render()
