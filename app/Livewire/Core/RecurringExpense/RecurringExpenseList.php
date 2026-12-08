@@ -19,10 +19,15 @@ class RecurringExpenseList extends Component
 {
     use HandlesServiceResponse;
 
+    private const PER_PAGE = 12;
+
     #[Url]
     public $categoryFilter = 'all';
     #[Url]
     public $frequencyFilter = 'all';
+    #[Url(except: '')]
+    public $search = '';
+    public $visible = self::PER_PAGE;
     public $recurringExpenses = [];
     public $categories = [];
     public $frequencies = [];
@@ -51,9 +56,19 @@ class RecurringExpenseList extends Component
         $this->loadRecurringExpenses();
     }
 
+    public function updatedSearch(): void
+    {
+        $this->loadRecurringExpenses();
+    }
+
+    public function loadMore(): void
+    {
+        $this->visible += self::PER_PAGE;
+    }
+
     public function clearFilters(): void
     {
-        $this->reset(['categoryFilter', 'frequencyFilter']);
+        $this->reset(['categoryFilter', 'frequencyFilter', 'search']);
         $this->loadRecurringExpenses();
     }
 
@@ -63,11 +78,13 @@ class RecurringExpenseList extends Component
         $result = $this->recurringExpenseService->listForUser(
             Auth::id(),
             (string)$this->categoryFilter,
-            (string)$this->frequencyFilter
+            (string)$this->frequencyFilter,
+            $this->search ?: null
         );
 
         if ($this->toastOnFailure($result)) {
             $this->recurringExpenses = $result->data;
+            $this->visible = self::PER_PAGE;
         }
     }
 

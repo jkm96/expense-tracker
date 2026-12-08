@@ -42,6 +42,7 @@ class DashboardServiceTest extends TestCase
 
         $this->assertEquals(207, $data['totalExpenses']);
         $this->assertEquals(140, $data['monthlyTotal']); // last December is not counted
+        $this->assertEquals(0, $data['lastMonthTotal']); // nothing in November
         $this->assertEquals(200, $data['yearlyTotal']);
         $this->assertSame('December', $data['currentMonth']);
         $this->assertCount(4, $data['expenses']);

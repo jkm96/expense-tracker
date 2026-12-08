@@ -28,10 +28,17 @@ class RecurringExpenseService extends BaseService implements RecurringExpenseSer
     {
     }
 
-    public function listForUser(int $userId, string $categoryFilter = 'all', string $frequencyFilter = 'all'): ServiceResponse
+    public function listForUser(int $userId, string $categoryFilter = 'all', string $frequencyFilter = 'all', ?string $search = null): ServiceResponse
     {
-        return $this->execute(function () use ($userId, $categoryFilter, $frequencyFilter) {
+        return $this->execute(function () use ($userId, $categoryFilter, $frequencyFilter, $search) {
             $query = RecurringExpense::where('user_id', $userId);
+
+            if ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                });
+            }
 
             if ($categoryFilter !== 'all') {
                 $query->where('category', $categoryFilter);

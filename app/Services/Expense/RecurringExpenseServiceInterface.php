@@ -7,7 +7,7 @@ use App\Support\ServiceResponse;
 interface RecurringExpenseServiceInterface
 {
     /** data: Collection of the user's recurring expenses, newest first. */
-    public function listForUser(int $userId, string $categoryFilter = 'all', string $frequencyFilter = 'all'): ServiceResponse;
+    public function listForUser(int $userId, string $categoryFilter = 'all', string $frequencyFilter = 'all', ?string $search = null): ServiceResponse;
 
     /** data: RecurringExpense with its generated expenses. */
     public function find(int $userId, int $recurringExpenseId): ServiceResponse;

@@ -7,14 +7,14 @@
     </x-page-header>
 
     <!-- Filters -->
-    <x-card class="mb-6">
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="sm:col-span-2">
+    <x-card class="mb-6" x-data="{ more: @js(filled($from) || filled($to) || $sort !== 'newest') }">
+        <div class="flex flex-col gap-3 sm:flex-row">
+            <div class="flex-1">
                 <label for="expense-search" class="sr-only">Search expenses</label>
                 <x-input id="expense-search" icon="fa-search" type="search" wire:model.live.debounce.500ms="search"
                          autocomplete="off" placeholder="Search by name or notes"/>
             </div>
-            <div>
+            <div class="flex gap-2 sm:w-72">
                 <label for="expense-category" class="sr-only">Category</label>
                 <x-select id="expense-category" wire:model.live="filter">
                     <option value="all">All categories</option>
@@ -22,14 +22,43 @@
                         <option value="{{ $category->value }}">{{ ucfirst($category->value) }}</option>
                     @endforeach
                 </x-select>
+                <x-button variant="secondary" icon="fa-sliders-h" x-on:click="more = !more"
+                          x-bind:aria-expanded="more.toString()" aria-controls="expense-more-filters">
+                    <span class="sr-only">More filters</span>
+                </x-button>
             </div>
         </div>
+
+        <div id="expense-more-filters" x-show="more" x-collapse x-cloak
+             class="mt-3 grid grid-cols-1 gap-3 border-t border-gray-200 pt-3 sm:grid-cols-3 dark:border-gray-700">
+            <x-form-field label="From" for="expense-from" error="from">
+                <x-input id="expense-from" type="date" wire:model.live="from" :max="$to ?: null"/>
+            </x-form-field>
+            <x-form-field label="To" for="expense-to" error="to">
+                <x-input id="expense-to" type="date" wire:model.live="to" :min="$from ?: null"/>
+            </x-form-field>
+            <x-form-field label="Sort" for="expense-sort">
+                <x-select id="expense-sort" wire:model.live="sort">
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                </x-select>
+            </x-form-field>
+        </div>
+
+        @if($this->hasActiveFilters)
+            <div class="mt-3 flex items-center justify-between gap-2 text-sm">
+                <p class="text-gray-500 dark:text-gray-400">{{ $totalExpenses }} {{ \Illuminate\Support\Str::plural('result', $totalExpenses) }}</p>
+                <button type="button" wire:click="clearFilters" class="font-medium text-brand-600 hover:underline dark:text-brand-400">
+                    Clear filters
+                </button>
+            </div>
+        @endif
     </x-card>
 
     <!-- Loading placeholder while filters/search run -->
-    <x-skeleton wire:loading.grid wire:target="search, filter" class="hidden" :count="6"/>
+    <x-skeleton wire:loading.grid wire:target="search, filter, from, to, sort, clearFilters" class="hidden" :count="6"/>
 
-    <div wire:loading.remove wire:target="search, filter">
+    <div wire:loading.remove wire:target="search, filter, from, to, sort, clearFilters">
         @forelse($expenses as $group => $groupedExpenses)
             <section class="mb-8" aria-labelledby="group-{{ \Illuminate\Support\Str::slug($group) }}">
                 <div class="sticky top-14 z-10 -mx-1 mb-3 flex items-baseline justify-between bg-gray-50/95 px-1 py-2 backdrop-blur dark:bg-gray-900/95">
@@ -78,9 +107,9 @@
                 </div>
             </section>
         @empty
-            @if($search || $filter !== 'all')
+            @if($this->hasActiveFilters)
                 <x-empty-state icon="fa-search" title="No matching expenses"
-                               description="Nothing matches your search or category. Try different filters.">
+                               description="Nothing matches your search or filters. Try widening them.">
                     <x-button variant="secondary" wire:click="clearFilters" target="clearFilters">Clear filters</x-button>
                 </x-empty-state>
             @else

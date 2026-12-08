@@ -17,7 +17,7 @@
     <div class="min-w-0">
         <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ $label }}</p>
         <p class="truncate text-lg font-bold">{{ $value }}</p>
-        @if($hint)
+        @if(filled((string) $hint))
             <div class="text-xs text-gray-500 dark:text-gray-400">{{ $hint }}</div>
         @endif
     </div>

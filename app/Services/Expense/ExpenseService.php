@@ -26,8 +26,19 @@ class ExpenseService extends BaseService implements ExpenseServiceInterface
             $search = $params['search'] ?? null;
             $page = $params['current_page'] ?? 1;
             $perPage = $params['per_page'] ?? 10;
+            $from = $params['from'] ?? null;
+            $to = $params['to'] ?? null;
+            $direction = ($params['sort'] ?? 'newest') === 'oldest' ? 'asc' : 'desc';
 
             $query = Expense::where('user_id', $userId);
+
+            if ($from) {
+                $query->whereDate('date', '>=', $from);
+            }
+
+            if ($to) {
+                $query->whereDate('date', '<=', $to);
+            }
 
             if ($filter && $filter !== 'all') {
                 $query->where('category', '=', ExpenseCategory::from($filter));
@@ -40,8 +51,8 @@ class ExpenseService extends BaseService implements ExpenseServiceInterface
                 });
             }
 
-            return $query->orderByDesc('date')
-                ->orderByDesc('created_at')
+            return $query->orderBy('date', $direction)
+                ->orderBy('created_at', $direction)
                 ->paginate($perPage, ['*'], 'page', $page);
         }, 'Unable to load expenses.', ['user_id' => $userId]);
     }

@@ -35,6 +35,15 @@
             </ul>
 
             <div class="flex items-center gap-1 sm:gap-2">
+                <!-- Theme -->
+                <button type="button" x-data="{ dark: document.documentElement.classList.contains('dark') }"
+                        x-on:click="window.theme.toggle()"
+                        x-on:theme-changed.window="dark = $event.detail.theme === 'dark'"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+                        x-bind:aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'" aria-label="Toggle theme">
+                    <i class="fas" x-bind:class="dark ? 'fa-sun' : 'fa-moon'" aria-hidden="true"></i>
+                </button>
+
                 <!-- Notifications -->
                 <livewire:core.user-notifications/>
 
@@ -79,6 +88,13 @@
             </div>
         @else
             <div class="flex items-center gap-2">
+                <button type="button" x-data="{ dark: document.documentElement.classList.contains('dark') }"
+                        x-on:click="window.theme.toggle()"
+                        x-on:theme-changed.window="dark = $event.detail.theme === 'dark'"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+                        x-bind:aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'" aria-label="Toggle theme">
+                    <i class="fas" x-bind:class="dark ? 'fa-sun' : 'fa-moon'" aria-hidden="true"></i>
+                </button>
                 <a href="{{ route('login.user') }}"
                    class="rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-gray-200 dark:hover:bg-gray-800">
                     Log in

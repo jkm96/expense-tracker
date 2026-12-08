@@ -8,7 +8,12 @@
 
     <!-- Filters -->
     <x-card class="mb-6">
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div class="sm:col-span-2">
+                <label for="recurring-search" class="sr-only">Search recurring expenses</label>
+                <x-input id="recurring-search" icon="fa-search" type="search" wire:model.live.debounce.500ms="search"
+                         autocomplete="off" placeholder="Search by name or notes"/>
+            </div>
             <div>
                 <label for="recurring-category" class="sr-only">Category</label>
                 <x-select id="recurring-category" wire:model.live="categoryFilter">
@@ -30,12 +35,12 @@
         </div>
     </x-card>
 
-    <x-skeleton wire:loading.grid wire:target="categoryFilter, frequencyFilter" class="hidden" :count="6"/>
+    <x-skeleton wire:loading.grid wire:target="search, categoryFilter, frequencyFilter, clearFilters" class="hidden" :count="6"/>
 
-    <div wire:loading.remove wire:target="categoryFilter, frequencyFilter">
+    <div wire:loading.remove wire:target="search, categoryFilter, frequencyFilter, clearFilters">
         @if(count($recurringExpenses))
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach($recurringExpenses as $recurringExpense)
+                @foreach(collect($recurringExpenses)->take($visible) as $recurringExpense)
                     <x-card wire:key="recurring-{{ $recurringExpense->id }}" class="flex flex-col transition hover:shadow-md">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
@@ -98,9 +103,18 @@
                     </x-card>
                 @endforeach
             </div>
-        @elseif($categoryFilter !== 'all' || $frequencyFilter !== 'all')
+
+            @if(count($recurringExpenses) > $visible)
+                <div class="mt-6 text-center">
+                    <x-button variant="secondary" wire:click="loadMore" target="loadMore">
+                        Load more
+                        <span class="text-xs text-gray-500 dark:text-gray-400">({{ $visible }} of {{ count($recurringExpenses) }})</span>
+                    </x-button>
+                </div>
+            @endif
+        @elseif($search || $categoryFilter !== 'all' || $frequencyFilter !== 'all')
             <x-empty-state icon="fa-search" title="No matching recurring expenses"
-                           description="Nothing matches these filters. Try a different category or frequency.">
+                           description="Nothing matches your search or filters. Try widening them.">
                 <x-button variant="secondary" wire:click="clearFilters" target="clearFilters">Clear filters</x-button>
             </x-empty-state>
         @else

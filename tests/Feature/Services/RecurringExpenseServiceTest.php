@@ -117,6 +117,16 @@ class RecurringExpenseServiceTest extends TestCase
         $this->assertSame(['Coffee'], $this->service->listForUser($this->user->id, 'all', 'daily')->data->pluck('name')->all());
     }
 
+    public function test_list_searches_by_name(): void
+    {
+        $this->service->create($this->user->id, $this->dailyData());
+        $this->service->create($this->user->id, $this->dailyData([
+            'name' => 'gym', 'category' => 'lifestyle', 'frequency' => 'weekly', 'days' => [], 'dayOfWeek' => 'monday',
+        ]));
+
+        $this->assertSame(['Gym'], $this->service->listForUser($this->user->id, 'all', 'all', 'gy')->data->pluck('name')->all());
+    }
+
     public function test_process_due_generates_todays_expense_once_and_schedules_the_next_run(): void
     {
         $recurring = $this->service->create($this->user->id, $this->dailyData())->data;
