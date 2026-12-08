@@ -1,9 +1,8 @@
 @extends('layouts.app')
 
-@section('content')
+@section('title', 'Sign up')
 
-    <section class="container mx-auto p-2 text-center">
-            <livewire:auth.register-user />
-    </section>
+@section('content')
+    <livewire:auth.register-user />
 
 @endsection

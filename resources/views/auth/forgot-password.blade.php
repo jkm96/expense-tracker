@@ -1,9 +1,8 @@
 @extends('layouts.app')
 
-@section('content')
+@section('title', 'Forgot password')
 
-    <section class="container mx-auto p-2  text-center">
-            <livewire:auth.forgot-password />
-    </section>
+@section('content')
+    <livewire:auth.forgot-password />
 
 @endsection

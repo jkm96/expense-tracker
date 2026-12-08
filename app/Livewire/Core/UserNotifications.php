@@ -42,16 +42,6 @@ class UserNotifications extends Component
         $this->dispatch('$refresh');
     }
 
-    public function goToPreviousPage(): void
-    {
-        $this->previousPage();
-    }
-
-    public function goToNextPage(): void
-    {
-        $this->nextPage();
-    }
-
     public function markAsRead($notificationId): void
     {
         $this->toastOnFailure($this->notificationService->markAsRead(Auth::id(), $notificationId));

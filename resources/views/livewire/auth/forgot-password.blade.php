@@ -1,35 +1,13 @@
-<div class="flex items-center justify-center py-10">
-    <div class="w-96 p-4 rounded-sm shadow-lg bg-gray-700">
-        <h2 class="text-md font-semibold text-center text-white mb-2">Forgot Password</h2>
+<x-auth-card title="Forgot your password?" subtitle="Enter your email and we'll send you a reset link.">
+    <form wire:submit="sendResetLink" class="space-y-4">
+        <x-form-field label="Email" for="email">
+            <x-input id="email" type="email" wire:model="email" autocomplete="email" required autofocus/>
+        </x-form-field>
 
-        <form wire:submit.prevent="sendResetLink" class="w-full">
-            <!-- Email Input -->
-            <div class="mb-2">
-                <label for="email" class="block text-sm font-semibold  text-left">Email</label>
-                <input type="email" id="email" wire:model="email" required
-                       class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none
-                                    focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50"/>
-                @error('email') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
-            </div>
+        <x-button type="submit" class="w-full" target="sendResetLink">Send reset link</x-button>
+    </form>
 
-            <div class="mt-2 text-center">
-                <button type="submit"
-                        class="w-full bg-green-400 text-black text-sm py-1.5 px-2 rounded-md flex items-center justify-center gap-2">
-                    <span wire:loading.remove>Send Reset Link</span>
-                    <span wire:loading>
-                       Loading...
-                    </span>
-                </button>
-            </div>
-        </form>
-
-        <div class="mt-2 text-center">
-            <p class="text-xs text-white">
-                Remembered your password?
-                <a class="text-green-400 font-semibold hover:underline" href="{{ route('login.user') }}">
-                    Login here
-                </a>
-            </p>
-        </div>
-    </div>
-</div>
+    <x-slot:footer>
+        Remembered it? <x-link href="{{ route('login.user') }}">Back to log in</x-link>
+    </x-slot:footer>
+</x-auth-card>

@@ -55,6 +55,12 @@ class ExpenseList extends Component
         $this->resetAndLoad();
     }
 
+    public function clearFilters(): void
+    {
+        $this->reset(['search', 'filter']);
+        $this->resetAndLoad();
+    }
+
     public function loadMore(): void
     {
         $this->currentPage++;

@@ -12,11 +12,12 @@ export default {
         './resources/**/*.js',
         './resources/**/*.vue',
         './app/Utils/Helpers/**/*.php',
+        './app/View/**/*.php',
     ],
     safelist: [
         // Category colours are built dynamically (see app/Utils/Helpers/CategoryHelper.php)
-        {pattern: /text-(red|green|gray|orange|yellow|blue)-\d{3}/},
-        {pattern: /bg-(red|green|blue|orange|gray|yellow)-\d{3}/},
+        {pattern: /text-(red|green|gray|orange|yellow|blue|purple)-\d{3}/},
+        {pattern: /bg-(red|green|blue|orange|gray|yellow|purple)-\d{3}/},
         {pattern: /border-(red|green|orange|gray|yellow|blue)-\d{3}/},
     ],
     theme: {

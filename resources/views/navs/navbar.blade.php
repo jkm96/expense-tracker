@@ -1,13 +1,13 @@
 @php
     $navItems = config('navigation', []);
     $linkBase = 'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500';
-    $linkActive = 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-white';
+    $linkActive = 'bg-brand-50 text-brand-700 dark:bg-gray-800 dark:text-white';
     $linkIdle = 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white';
 @endphp
 
 <header x-data="{ mobileOpen: false }"
         @keydown.escape.window="mobileOpen = false"
-        class="sticky top-0 z-40 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90">
+        class="sticky top-0 z-40 border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
     <nav class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8" aria-label="Main">
         <!-- Brand -->
         <a href="{{ auth()->check() ? route('user.dashboard') : route('home') }}"
@@ -97,7 +97,7 @@
              x-transition:enter="transition ease-out duration-150"
              x-transition:enter-start="opacity-0 -translate-y-2"
              x-transition:enter-end="opacity-100 translate-y-0"
-             class="border-t border-gray-200 bg-white px-4 pb-3 pt-2 dark:border-gray-800 dark:bg-gray-900 md:hidden">
+             class="border-t border-gray-200 bg-white px-4 pb-3 pt-2 dark:border-gray-800 dark:bg-gray-950 md:hidden">
             <ul class="space-y-1">
                 @foreach($navItems as $item)
                     @php $active = request()->routeIs($item['active']); @endphp

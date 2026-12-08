@@ -5,7 +5,6 @@ namespace App\Livewire\Core\Settings;
 use App\Livewire\Concerns\HandlesServiceResponse;
 use App\Services\Session\SessionServiceInterface;
 use App\Utils\Constants\AppEventListener;
-use App\Utils\Constants\MessageType;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -28,8 +27,10 @@ class LogoutOtherDevices extends Component
 
     public function confirmLogoutOtherDevices(): void
     {
+        $this->resetValidation('password');
+
         if (!$this->password) {
-            $this->toast('Please enter your password!', MessageType::ERROR);
+            $this->addError('password', 'Please enter your password.');
             return;
         }
 
@@ -43,7 +44,7 @@ class LogoutOtherDevices extends Component
         $this->showLogoutOtherDevicesModal = false;
 
         if ($result->failed()) {
-            $this->toast($result->message, MessageType::ERROR);
+            $this->addError('password', $result->message);
             return;
         }
 

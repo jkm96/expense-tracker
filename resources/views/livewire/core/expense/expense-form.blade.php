@@ -1,69 +1,45 @@
 <div>
-    <!-- Floating Add Button -->
-    <button wire:click="open"
-            class="fixed bottom-16 right-4 bg-green-400 hover:bg-green-700 text-white w-14 h-14 flex items-center justify-center rounded-full shadow-lg transition">
-        <i class="fas fa-plus text-xl"></i>
+    <!-- Floating add button (mobile; the page header has one on larger screens) -->
+    <button type="button" wire:click="open"
+            class="fixed bottom-6 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg transition hover:bg-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:hidden"
+            style="margin-bottom: env(safe-area-inset-bottom)"
+            aria-label="Add expense">
+        <i class="fas fa-plus text-xl" aria-hidden="true"></i>
     </button>
 
-    <!-- Expense Form (Modal Style) -->
-    @if ($showForm)
-        <div wire:click.self="close"
-             class="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center z-50">
-            <div class="bg-gray-700 rounded-md shadow-lg w-96 p-3 md:mr-0 md:ml-0 mr-1 ml-1">
-                <h2 class="text-lg font-bold mb-4">{{ $expense_id ? 'Edit Expense' : 'Add Expense' }}</h2>
+    <x-modal wire:model="showForm" close="close" :title="$expense_id ? 'Edit expense' : 'Add expense'">
+        <form id="expense-form" wire:submit="save" class="space-y-4">
+            <x-form-field label="Name" for="expense-name" error="name" required>
+                <x-input id="expense-name" wire:model="name" placeholder="e.g. Groceries" autocomplete="off"/>
+            </x-form-field>
 
-                <form wire:submit.prevent="save" class="space-y-3">
-                    <div class="mb-4">
-                        <input type="text" wire:model="name" placeholder="Expense Name"
-                               class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                        @error('name') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <x-form-field :label="'Amount (' . \App\Utils\Helpers\Money::currency() . ')'" for="expense-amount" error="amount" required>
+                    <x-input id="expense-amount" type="number" step="0.01" min="0" inputmode="decimal" wire:model="amount" placeholder="0.00"/>
+                </x-form-field>
 
-                    <div class="mb-4">
-                        <input type="number" wire:model="amount" placeholder="Amount"
-                               class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                        @error('amount') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div class="mb-4">
-                        <input type="date" wire:model="date"
-                               class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                        @error('date') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div class="mb-4">
-                        <select wire:model="category"
-                                class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none
-                                focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50">
-                            <option value="">Select Category</option>
-                            @foreach($categories as $category)
-                                <option value="{{ $category->value }}">{{ ucfirst($category->value) }}</option>
-                            @endforeach
-                        </select>
-                        @error('category') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div class="mb-4">
-                    <textarea wire:model="notes" placeholder="Notes"
-                              class="w-full p-2 text-sm bg-gray-700 border border-gray-500 rounded focus:outline-none
-                              focus:border-gray-400 focus:ring-1 focus:ring-gray-400 focus:ring-opacity-50"></textarea>
-                        @error('notes') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div class="flex justify-between">
-                        <button type="button" wire:click="close"
-                                class="bg-red-600 text-white text-sm py-1 px-2 rounded shadow hover:bg-red-500 transition">
-                            Cancel
-                        </button>
-
-                        <button type="submit"
-                                class="bg-green-500 text-white text-sm py-1 px-2 rounded shadow hover:bg-green-600 transition">
-                            {{ $expense_id ? 'Update' : 'Add' }}
-                        </button>
-                    </div>
-                </form>
+                <x-form-field label="Date" for="expense-date" error="date" required>
+                    <x-input id="expense-date" type="date" wire:model="date"/>
+                </x-form-field>
             </div>
-        </div>
-    @endif
 
+            <x-form-field label="Category" for="expense-category-input" error="category" required>
+                <x-select id="expense-category-input" wire:model="category">
+                    <option value="">Select a category</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->value }}">{{ ucfirst($category->value) }}</option>
+                    @endforeach
+                </x-select>
+            </x-form-field>
+
+            <x-form-field label="Notes" for="expense-notes" error="notes" hint="Optional">
+                <x-textarea id="expense-notes" wire:model="notes" placeholder="Anything worth remembering"/>
+            </x-form-field>
+        </form>
+
+        <x-slot:footer>
+            <x-button variant="secondary" wire:click="close">Cancel</x-button>
+            <x-button type="submit" form="expense-form" target="save">{{ $expense_id ? 'Save changes' : 'Add expense' }}</x-button>
+        </x-slot:footer>
+    </x-modal>
 </div>

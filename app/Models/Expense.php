@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Utils\Enums\ExpenseCategory;
-use Carbon\Carbon;
+use App\Utils\Helpers\DateHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +41,6 @@ class Expense extends Model
 
     public function getFormattedDateAttribute()
     {
-        return Carbon::parse($this->date)->format('D, jS M Y');
+        return DateHelper::date($this->date);
     }
 }

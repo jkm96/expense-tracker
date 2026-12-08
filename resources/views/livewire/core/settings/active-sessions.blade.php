@@ -1,148 +1,65 @@
-<div class="p-2">
-    <div class="space-y-1 py-2">
-        <div class="flex items-center justify-between">
-            <h2 class="text-md font-bold flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-primary-600" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                </svg>
-                Active Sessions
-            </h2>
-            <span
-                class="inline-flex items-center gap-1 py-0.5 px-2 rounded-full text-xs font-medium bg-green-400 text-gray-900">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"/>
-                        <polyline points="12 6 12 12 16 14"/>
-                    </svg>
-                    Updated just now
-                </span>
+<x-card :padding="false">
+    <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-4 py-3 sm:px-5 dark:border-gray-700">
+        <div>
+            <h3 class="flex items-center gap-2 font-semibold">
+                <i class="fas fa-shield-alt text-brand-600 dark:text-brand-400" aria-hidden="true"></i> Active sessions
+            </h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Devices currently signed in to your account.</p>
         </div>
+        <x-button size="sm" variant="ghost" icon="fa-sync-alt" wire:click="loadSessions" target="loadSessions"
+                  aria-label="Refresh sessions">Refresh</x-button>
     </div>
 
-    <div class="">
-        <div class="overflow-hidden rounded-sm bg-gray-700">
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead>
-                    <tr class="text-sm">
-                        <th class="px-4 py-3 text-left">Device</th>
-                        <th class="px-4 py-3 text-left">IP Address</th>
-                        <th class="px-4 py-3 text-left">Last Active</th>
-                        <th class="px-4 py-3 text-left">Action</th>
-                    </tr>
-                    </thead>
-                    <tbody class="text-sm">
-                    @forelse($sessions as $session)
-                        <tr class="border-t border-gray-600 hover:bg-gray-600">
-                            <td class="px-4 py-3">
-                                <div class="flex items-center gap-2">
-                                    @if($session->deviceType === 'mobile')
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600"
-                                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                             stroke-linecap="round" stroke-linejoin="round">
-                                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
-                                            <line x1="12" y1="18" x2="12" y2="18"/>
-                                        </svg>
-                                    @elseif($session->deviceType === 'tablet')
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500"
-                                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                             stroke-linecap="round" stroke-linejoin="round">
-                                            <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
-                                            <line x1="12" y1="18" x2="12" y2="18"/>
-                                        </svg>
-                                    @else
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500"
-                                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                             stroke-linecap="round" stroke-linejoin="round">
-                                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-                                            <line x1="8" y1="21" x2="16" y2="21"/>
-                                            <line x1="12" y1="17" x2="12" y2="21"/>
-                                        </svg>
-                                    @endif
-
-                                    <div>
-                                        <div class="text-sm">{{ $session->deviceName }}</div>
-                                        <div class="text-xs text-gray-400">{{ $session->browserName }}</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-4 py-3">
-                                <div class="flex items-center gap-2 text-sm">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500"
-                                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                         stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="2" y1="12" x2="22" y2="12"/>
-                                        <path
-                                            d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                                    </svg>
-                                    {{ $session->ip_address }}
-                                </div>
-                            </td>
-                            <td class="px-4 py-3 text-sm text-gray-300">
-                                {{ \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans() }}
-                            </td>
-                            <td class="px-4 py-3">
-                                @if($session->id === session()->getId())
-                                    <span class="relative flex h-3 w-3">
-                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                                        <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                                    </span>
-                                @else
-                                    <button
-                                        wire:click="confirmLogout('{{ $session->id }}')"
-                                        class="inline-flex items-center gap-1 px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-md transition-colors"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24"
-                                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                             stroke-linejoin="round">
-                                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                                            <polyline points="16 17 21 12 16 7"/>
-                                            <line x1="21" y1="12" x2="9" y2="12"/>
-                                        </svg>
-                                        Logout
-                                    </button>
-
-                                    <!-- Logout Confirmation Modal -->
-                                    @if($showLogoutModal)
-                                        <div x-data="{ open: @entangle('showLogoutModal') }" x-show="open"
-                                             class="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center z-50">
-
-                                            <!-- Modal Content -->
-                                            <div class="bg-gray-700 rounded-lg shadow-lg w-96 p-4">
-                                                <h2 class="text-md font-bold mb-4">Confirm Session Logout</h2>
-                                                <p class="text-sm">
-                                                    Are you sure you want to log out this session? The user will need to
-                                                    login again to access their account.
-                                                </p>
-                                                <div class="mt-4 flex justify-between space-x-4">
-                                                    <button @click="open = false"
-                                                            class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm py-1 px-2 rounded">
-                                                        Cancel
-                                                    </button>
-                                                    <button wire:click="logoutSession"
-                                                            class="bg-red-600 hover:bg-red-700 text-white text-sm py-1 px-2 rounded">
-                                                        Logout
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endif
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" class="px-4 py-8 text-center text-gray-500">
-                                No active sessions found.
-                            </td>
-                        </tr>
-                    @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
+            <tr>
+                <th scope="col" class="px-4 py-2.5 font-medium sm:px-5">Device</th>
+                <th scope="col" class="px-4 py-2.5 font-medium">IP address</th>
+                <th scope="col" class="px-4 py-2.5 font-medium">Last active</th>
+                <th scope="col" class="px-4 py-2.5 text-right font-medium sm:px-5"><span class="sr-only">Actions</span></th>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            @forelse($sessions as $session)
+                @php
+                    $isCurrent = $session->id === session()->getId();
+                    $deviceIcon = match ($session->deviceType) { 'mobile' => 'fa-mobile-alt', 'tablet' => 'fa-tablet-alt', default => 'fa-desktop' };
+                @endphp
+                <tr wire:key="session-{{ $session->id }}">
+                    <td class="px-4 py-3 sm:px-5">
+                        <div class="flex items-center gap-3">
+                            <i class="fas {{ $deviceIcon }} w-5 text-center text-gray-400" aria-hidden="true"></i>
+                            <div>
+                                <div class="font-medium">{{ $session->deviceName }}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400">{{ $session->browserName }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="whitespace-nowrap px-4 py-3 font-mono text-xs">{{ $session->ip_address }}</td>
+                    <td class="whitespace-nowrap px-4 py-3 text-gray-600 dark:text-gray-300">
+                        {{ \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans() }}
+                    </td>
+                    <td class="px-4 py-3 text-right sm:px-5">
+                        @if($isCurrent)
+                            <x-badge color="green"><x-status-dot color="bg-green-500" pulse label="This device"/></x-badge>
+                        @else
+                            <x-button size="sm" variant="danger" icon="fa-sign-out-alt"
+                                      wire:click="confirmLogout('{{ $session->id }}')"
+                                      target="confirmLogout('{{ $session->id }}')">Log out</x-button>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="4" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">No active sessions found.</td>
+                </tr>
+            @endforelse
+            </tbody>
+        </table>
     </div>
-</div>
+
+    <x-confirm-modal wire:model="showLogoutModal" title="Log out this session?" confirm="logoutSession" confirm-label="Log out">
+        That device will need to sign in again to access your account.
+    </x-confirm-modal>
+</x-card>

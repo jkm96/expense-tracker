@@ -51,6 +51,12 @@ class RecurringExpenseList extends Component
         $this->loadRecurringExpenses();
     }
 
+    public function clearFilters(): void
+    {
+        $this->reset(['categoryFilter', 'frequencyFilter']);
+        $this->loadRecurringExpenses();
+    }
+
     #[On(AppEventListener::RECURRING_SAVED)]
     public function loadRecurringExpenses(): void
     {

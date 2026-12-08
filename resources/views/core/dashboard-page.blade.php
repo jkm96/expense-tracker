@@ -4,12 +4,14 @@
 
 @section('content')
 
-    <section class="container mx-auto p-2">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <x-page-header title="Dashboard" :subtitle="'Welcome back, ' . auth()->user()->username . '.'"/>
+
         <livewire:core.dashboard-manager/>
 
         @php
-            $fieldClass = 'w-full sm:w-auto rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-500 dark:bg-gray-700 dark:text-white';
-            $chartColors = ['#4ade80', '#60a5fa', '#fb923c', '#facc15', '#f87171', '#a78bfa', '#9ca3af'];
+            $fieldClass = \App\View\FormStyles::control() . ' sm:w-auto';
+            $chartColors = \App\Utils\Helpers\CategoryHelper::chartColors();
         @endphp
 
         <div x-data="dashboardCharts({
@@ -22,24 +24,24 @@
              })">
             <!-- Filters -->
             <form @submit.prevent="apply()"
-                  class="mt-5 flex flex-wrap items-end gap-3 rounded-lg bg-white p-4 shadow dark:bg-gray-700">
+                  class="mt-6 flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
                 <div class="w-full sm:w-auto">
-                    <label for="filterType" class="mb-1 block text-sm font-medium">Aggregate</label>
-                    <select id="filterType" x-model="filters.type" class="{{ $fieldClass }}">
+                    <label for="filterType" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Aggregate</label>
+                    <select id="filterType" x-model="filters.type" class="form-select {{ $fieldClass }}">
                         <option value="monthly">Monthly</option>
                         <option value="yearly">Yearly</option>
                     </select>
                 </div>
 
                 <div class="w-full sm:w-auto" x-show="filters.type === 'monthly'">
-                    <label for="monthlyFilter" class="mb-1 block text-sm font-medium">Month</label>
-                    <input type="month" id="monthlyFilter" x-model="filters.month" class="{{ $fieldClass }}">
+                    <label for="monthlyFilter" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Month</label>
+                    <input type="month" id="monthlyFilter" x-model="filters.month" class="form-input {{ $fieldClass }}">
                 </div>
 
                 <div class="w-full sm:w-auto" x-show="filters.type === 'yearly'" x-cloak>
-                    <label for="yearlyFilter" class="mb-1 block text-sm font-medium">Year</label>
+                    <label for="yearlyFilter" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Year</label>
                     <input type="number" id="yearlyFilter" x-model.number="filters.year" min="2000" max="2099" step="1"
-                           class="{{ $fieldClass }}">
+                           class="form-input {{ $fieldClass }}">
                 </div>
 
                 <button type="submit" :disabled="loading"
@@ -58,7 +60,7 @@
 
             <!-- Charts -->
             <div class="mb-10 mt-4 grid grid-cols-1 gap-6" :class="isYearly ? '' : 'md:grid-cols-2'" :aria-busy="loading.toString()">
-                <div class="relative rounded-lg bg-white p-6 shadow dark:bg-gray-700">
+                <div class="relative rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
                     <h2 class="mb-3 flex items-center gap-2 font-semibold">
                         <i class="fas fa-chart-pie" aria-hidden="true"></i> <span x-text="pieTitle"></span>
                     </h2>
@@ -67,26 +69,26 @@
                         <i class="fas fa-folder-open mb-2 text-3xl" aria-hidden="true"></i>
                         No expenses recorded for this period.
                     </div>
-                    <div x-show="loading" x-cloak class="absolute inset-0 rounded-lg bg-white/60 dark:bg-gray-700/60 animate-pulse"></div>
+                    <div x-show="loading" x-cloak class="absolute inset-0 rounded-xl bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
                 </div>
 
-                <div class="relative rounded-lg bg-white p-6 shadow dark:bg-gray-700">
+                <div class="relative rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
                     <h2 class="mb-3 flex items-center gap-2 font-semibold">
                         <i class="fas fa-chart-bar" aria-hidden="true"></i> <span x-text="barTitle"></span>
                     </h2>
                     <div x-ref="bar"></div>
-                    <div x-show="loading" x-cloak class="absolute inset-0 rounded-lg bg-white/60 dark:bg-gray-700/60 animate-pulse"></div>
+                    <div x-show="loading" x-cloak class="absolute inset-0 rounded-xl bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
                 </div>
 
-                <div class="relative rounded-lg bg-white p-6 shadow dark:bg-gray-700">
+                <div class="relative rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
                     <h2 class="mb-3 flex items-center gap-2 font-semibold">
                         <i class="fas fa-chart-line" aria-hidden="true"></i> <span x-text="lineTitle"></span>
                     </h2>
                     <div x-ref="line"></div>
-                    <div x-show="loading" x-cloak class="absolute inset-0 rounded-lg bg-white/60 dark:bg-gray-700/60 animate-pulse"></div>
+                    <div x-show="loading" x-cloak class="absolute inset-0 rounded-xl bg-white/60 dark:bg-gray-800/60 animate-pulse"></div>
                 </div>
             </div>
         </div>
-    </section>
+    </div>
 
 @endsection

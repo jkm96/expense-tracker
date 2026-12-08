@@ -35,12 +35,11 @@ class ResetPassword extends Component
             'token' => $this->token,
         ]);
 
-        if (!$this->toastResponse($result)) {
-            return redirect()->back();
+        if (!$this->toastOnFailure($result)) {
+            return null;
         }
 
-        $this->dispatch('delayed-redirect', route('login.user'));
-        return null;
+        return redirect()->route('login.user')->with('success', $result->message ?? 'Your password has been reset.');
     }
 
     public function render()
