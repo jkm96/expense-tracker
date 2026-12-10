@@ -2,7 +2,6 @@
 
 namespace App\Services\Reminder;
 
-use App\Events\ExpenseReminderEvent;
 use App\Models\User;
 use App\Services\Notifications\NotificationServiceInterface;
 use App\Support\BaseService;
@@ -32,9 +31,6 @@ class ExpenseReminderService extends BaseService implements ExpenseReminderServi
 
                 // Send and save the notification
                 $this->notificationService->notifyUser($user->id, $message, NotificationType::REMINDER);
-
-                // Send realtime event
-                event(new ExpenseReminderEvent($user->id, $message, NotificationType::REMINDER));
 
                 $logger->info("Notification sent to: {$user->email}");
             }
