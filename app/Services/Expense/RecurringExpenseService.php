@@ -2,7 +2,6 @@
 
 namespace App\Services\Expense;
 
-use App\Events\ExpenseReminderEvent;
 use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\RecurringExpense;
@@ -267,9 +266,6 @@ class RecurringExpenseService extends BaseService implements RecurringExpenseSer
 
         $message = "Your recurring expense: {$recurring->name} has been processed successfully at: {$now->format('Y-m-d h:i A')}";
         $this->notificationService->notifyUser($user->id, $message, NotificationType::ALERT);
-
-        // Send real-time event
-        event(new ExpenseReminderEvent($user->id, $message, NotificationType::REMINDER));
 
         return true;
     }

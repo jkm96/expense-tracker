@@ -1,4 +1,4 @@
-<div x-data="{ open: false }" @keydown.escape.window="open = false">
+<div x-data="{ open: false }" @keydown.escape.window="open = false" wire:poll.60s="loadUnreadCount">
     <!-- Bell -->
     <button type="button" @click="open = true"
             class="relative inline-flex h-9 w-9 items-center justify-center rounded text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"

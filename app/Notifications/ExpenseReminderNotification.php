@@ -5,10 +5,9 @@ namespace App\Notifications;
 use App\Utils\Enums\NotificationType;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class ExpenseReminderNotification extends Notification implements ShouldQueue
+class ExpenseReminderNotification extends Notification
 {
     use Queueable;
 
