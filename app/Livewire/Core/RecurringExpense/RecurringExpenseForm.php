@@ -66,7 +66,7 @@ class RecurringExpenseForm extends Component
     public function save(): void
     {
         $this->validate(
-            ExpenseValidator::recurringExpenseRules($this->frequency),
+            ExpenseValidator::recurringExpenseRules($this->frequency, isUpdate: (bool)$this->recurring_expense_id),
             ExpenseValidator::recurringExpenseMessages()
         );
 

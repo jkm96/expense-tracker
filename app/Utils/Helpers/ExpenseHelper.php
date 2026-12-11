@@ -23,6 +23,22 @@ class ExpenseHelper
         };
     }
 
+    /**
+     * The first scheduled moment strictly after $after: $after's own day counts
+     * when its run time is still ahead and the day matches the schedule.
+     */
+    public static function firstOccurrenceAfter(ExpenseFrequency $frequency, string $startDate, array $scheduleConfig, Carbon $after): Carbon
+    {
+        $timeOfDay = Carbon::parse($startDate)->format('H:i:s');
+        $candidate = $after->copy()->setTimeFromTimeString($timeOfDay);
+
+        if ($candidate->greaterThan($after) && self::isExecutionDay($candidate, $scheduleConfig)) {
+            return $candidate;
+        }
+
+        return self::calculateNextProcessTime('', $frequency, $startDate, $candidate->toDateTimeString(), $scheduleConfig);
+    }
+
     private static function getNextDailyProcessTime(Carbon $lastProcessed, array $scheduleConfig,string $timeOfDay): Carbon
     {
         $days = $scheduleConfig['days'] ?? [];

@@ -5,7 +5,6 @@ namespace App\Services\Expense;
 use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\RecurringExpense;
-use App\Models\User;
 use App\Services\Notifications\NotificationServiceInterface;
 use App\Support\BaseService;
 use App\Support\ServiceResponse;
@@ -16,12 +15,16 @@ use App\Utils\Enums\NotificationType;
 use App\Utils\Helpers\ExpenseHelper;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class RecurringExpenseService extends BaseService implements RecurringExpenseServiceInterface
 {
     private const NOT_FOUND = 'Recurring expense not found.';
+
+    /** Most occurrences one run will backfill for a single recurring expense; the rest follow next run. */
+    private const MAX_OCCURRENCES_PER_RUN = 400;
 
     public function __construct(private readonly NotificationServiceInterface $notificationService)
     {
@@ -113,7 +116,7 @@ class RecurringExpenseService extends BaseService implements RecurringExpenseSer
     public function create(int $userId, array $data): ServiceResponse
     {
         return $this->execute(function () use ($userId, $data) {
-            $recurringExpense = RecurringExpense::create(array_merge($this->prepare($data), [
+            $recurringExpense = RecurringExpense::create(array_merge($this->prepare($data, isUpdate: false), [
                 'user_id' => $userId,
                 'is_active' => true,
             ]));
@@ -129,9 +132,7 @@ class RecurringExpenseService extends BaseService implements RecurringExpenseSer
     {
         return $this->execute(function () use ($userId, $recurringExpenseId, $data) {
             $recurringExpense = $this->findOwned($userId, $recurringExpenseId);
-            $recurringExpense->update(array_merge($this->prepare($data), [
-                'last_processed_at' => null,
-            ]));
+            $recurringExpense->update($this->prepare($data, isUpdate: true));
 
             return $recurringExpense;
         },
@@ -146,7 +147,20 @@ class RecurringExpenseService extends BaseService implements RecurringExpenseSer
     {
         return $this->execute(function () use ($userId, $recurringExpenseId) {
             $recurringExpense = $this->findOwned($userId, $recurringExpenseId);
-            $recurringExpense->update(['is_active' => !$recurringExpense->is_active]);
+            $changes = ['is_active' => !$recurringExpense->is_active];
+
+            // Resuming: carry on from the next run (never before the start date),
+            // without backfilling the paused period
+            if ($changes['is_active']) {
+                $changes['next_process_at'] = ExpenseHelper::firstOccurrenceAfter(
+                    $recurringExpense->frequency,
+                    $recurringExpense->start_date->toDateTimeString(),
+                    $recurringExpense->schedule(),
+                    Carbon::now()->max($recurringExpense->start_date->copy()->subSecond())
+                );
+            }
+
+            $recurringExpense->update($changes);
 
             $status = $recurringExpense->is_active ? 'resumed' : 'stopped';
 
@@ -177,33 +191,43 @@ class RecurringExpenseService extends BaseService implements RecurringExpenseSer
         return $this->execute(function () {
             $logger = Log::channel('commandlog');
             $counts = ['processed' => 0, 'skipped' => 0, 'failed' => 0];
-
             $now = Carbon::now();
-            $graceWindow = $now->copy()->subMinutes(config('app.recurring_process_grace_minutes'));
 
+            // Everything overdue, however late: missed runs are backfilled, not dropped
             $recurringExpenses = RecurringExpense::where('is_active', true)
+                ->whereNotNull('next_process_at')
                 ->where('next_process_at', '<=', $now)
-                ->where('next_process_at', '>=', $graceWindow)
-                ->where(function ($query) {
-                    $query->whereNull('last_processed_at')
-                        ->orWhereColumn('next_process_at', '>', 'last_processed_at');
-                })
                 ->get();
 
             foreach ($recurringExpenses as $recurring) {
+                $generatedDates = [];
+
                 try {
                     $logger->info("Processing: {$recurring->name}");
 
-                    if ($this->processOne($recurring, $now)) {
-                        $counts['processed']++;
-                        $logger->info("Processed: {$recurring->name}");
-                    } else {
-                        $counts['skipped']++;
-                        $logger->info("Skipping duplicate expense for: {$recurring->name} on {$now->toDateString()}");
+                    for ($i = 0; $i < self::MAX_OCCURRENCES_PER_RUN; $i++) {
+                        $occurrence = $this->processNextOccurrence($recurring->id, $now);
+
+                        if ($occurrence === null) {
+                            break; // nothing left due
+                        }
+
+                        if ($occurrence['created']) {
+                            $counts['processed']++;
+                            $generatedDates[] = $occurrence['date'];
+                        } else {
+                            $counts['skipped']++;
+                            $logger->info("Skipping duplicate expense for: {$recurring->name} on {$occurrence['date']}");
+                        }
                     }
                 } catch (Exception $e) {
                     $counts['failed']++;
                     $logger->error("Failed to process {$recurring->name}: " . $e->getMessage());
+                }
+
+                if ($generatedDates) {
+                    $this->reportProcessed($recurring, $generatedDates);
+                    $logger->info("Processed: {$recurring->name} (" . implode(', ', $generatedDates) . ')');
                 }
             }
 
@@ -212,62 +236,82 @@ class RecurringExpenseService extends BaseService implements RecurringExpenseSer
     }
 
     /**
-     * Generates today's expense for $recurring and schedules the next run.
-     * Returns false when today's expense already exists.
+     * Generates the expense for the recurring expense's next due occurrence and
+     * moves the schedule past it, atomically. Returns null when nothing is due,
+     * otherwise the occurrence date and whether an expense was created (false when
+     * one already existed for that date: the schedule still moves on).
+     *
+     * @return array{date: string, created: bool}|null
      */
-    private function processOne(RecurringExpense $recurring, Carbon $now): bool
+    private function processNextOccurrence(int $recurringExpenseId, Carbon $now): ?array
     {
-        $alreadyExists = Expense::where('recurring_expense_id', $recurring->id)
-            ->whereDate('date', $now->toDateString())
-            ->where('name', $recurring->name)
-            ->exists();
+        return DB::transaction(function () use ($recurringExpenseId, $now) {
+            $recurring = RecurringExpense::whereKey($recurringExpenseId)->lockForUpdate()->first();
 
-        if ($alreadyExists) {
-            return false;
-        }
+            if (!$recurring || !$recurring->is_active || !$recurring->next_process_at || $recurring->next_process_at->greaterThan($now)) {
+                return null;
+            }
 
-        Expense::create([
-            'user_id' => $recurring->user_id,
-            'recurring_expense_id' => $recurring->id,
-            'name' => $recurring->name,
-            'amount' => $recurring->amount,
-            'category' => $recurring->category,
-            'notes' => $recurring->notes,
-            'date' => $now->toDateString(),
-        ]);
+            $dueAt = $recurring->next_process_at->copy();
+            $date = $dueAt->toDateString();
 
-        $scheduleConfig = $recurring->schedule();
-        $lastProcessed = $recurring->last_processed_at ?? $recurring->start_date ?? now();
+            $alreadyExists = Expense::where('recurring_expense_id', $recurring->id)
+                ->whereDate('date', $date)
+                ->exists();
 
-        $nextProcessTime = ExpenseHelper::calculateNextProcessTime(
-            $recurring->name,
-            $recurring->frequency,
-            $recurring->start_date,
-            $lastProcessed,
-            $scheduleConfig
-        );
+            if (!$alreadyExists) {
+                Expense::create([
+                    'user_id' => $recurring->user_id,
+                    'recurring_expense_id' => $recurring->id,
+                    'name' => $recurring->name,
+                    'amount' => $recurring->amount,
+                    'category' => $recurring->category,
+                    'notes' => $recurring->notes,
+                    'date' => $date,
+                ]);
+            }
 
-        $recurring->update([
-            'last_processed_at' => $now->toDateTimeString(),
-            'next_process_at' => $nextProcessTime->toDateTimeString(),
-        ]);
+            // The next run follows the occurrence just handled, not the time it was handled
+            $recurring->update([
+                'last_processed_at' => $now->toDateTimeString(),
+                'next_process_at' => ExpenseHelper::calculateNextProcessTime(
+                    $recurring->name,
+                    $recurring->frequency,
+                    $recurring->start_date->toDateTimeString(),
+                    $dueAt->toDateTimeString(),
+                    $recurring->schedule()
+                )->toDateTimeString(),
+            ]);
 
-        $user = User::findOrFail($recurring->user_id);
+            return ['date' => $date, 'created' => !$alreadyExists];
+        });
+    }
 
+    /** One audit entry and one notification per run, however many occurrences were backfilled. */
+    private function reportProcessed(RecurringExpense $recurring, array $dates): void
+    {
         AuditLog::log(
             AuditAction::COMMAND_EXECUTION,
             'System',
-            $user->id,
+            $recurring->user_id,
             "Recurring expense processed successfully",
             'RecurringExpense',
             $recurring->id,
-            ['name' => $recurring->name, 'amount' => $recurring->amount]
+            ['name' => $recurring->name, 'amount' => $recurring->amount, 'dates' => $dates]
         );
 
-        $message = "Your recurring expense: {$recurring->name} has been processed successfully at: {$now->format('Y-m-d h:i A')}";
-        $this->notificationService->notifyUser($user->id, $message, NotificationType::ALERT);
+        $format = fn (string $date) => Carbon::parse($date)->format('M j, Y');
+        $message = count($dates) === 1
+            ? "Your recurring expense: {$recurring->name} has been recorded for {$format($dates[0])}"
+            : sprintf(
+                'Your recurring expense: %s has been recorded for %d missed occurrences (%s to %s)',
+                $recurring->name,
+                count($dates),
+                $format(reset($dates)),
+                $format(end($dates))
+            );
 
-        return true;
+        $this->notificationService->notifyUser($recurring->user_id, $message, NotificationType::ALERT);
     }
 
     private function findOwned(int $userId, int $recurringExpenseId, bool $withGenerated = false): RecurringExpense
@@ -282,7 +326,7 @@ class RecurringExpenseService extends BaseService implements RecurringExpenseSer
     }
 
     /** Builds the stored attributes (schedule and next run included) from the form fields. */
-    private function prepare(array $data): array
+    private function prepare(array $data, bool $isUpdate): array
     {
         $frequency = $data['frequency'];
 
@@ -309,26 +353,27 @@ class RecurringExpenseService extends BaseService implements RecurringExpenseSer
             'start_date' => $data['start_date'],
             'frequency' => $frequency,
             'schedule_config' => $scheduleConfig,
-            'next_process_at' => $this->computeNextProcessAt($data, $scheduleConfig),
+            'next_process_at' => $this->computeNextProcessAt($data, $scheduleConfig, $isUpdate),
         ];
     }
 
-    private function computeNextProcessAt(array $data, array $schedule): Carbon
+    /**
+     * The first run on or after the start date. An edit never schedules into the
+     * past, so changing an expense that has already started does not backfill.
+     */
+    private function computeNextProcessAt(array $data, array $schedule, bool $isUpdate): Carbon
     {
-        $startDate = Carbon::parse($data['start_date']);
+        $after = Carbon::parse($data['start_date'])->subSecond();
 
-        // First time ever: start_date is in the future and a valid execution day
-        if ($startDate->isFuture() && ExpenseHelper::isExecutionDay($startDate, $schedule)) {
-            return $startDate;
+        if ($isUpdate && $after->lessThan(Carbon::now())) {
+            $after = Carbon::now();
         }
 
-        // Otherwise calculate from the start date, as nothing has been processed yet
-        return ExpenseHelper::calculateNextProcessTime(
-            $data['name'],
+        return ExpenseHelper::firstOccurrenceAfter(
             ExpenseFrequency::from($data['frequency']),
-            $data['start_date'],
-            $startDate->toDateTimeString(),
-            $schedule
+            Carbon::parse($data['start_date'])->toDateTimeString(),
+            $schedule,
+            $after
         );
     }
 
