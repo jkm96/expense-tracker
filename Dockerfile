@@ -1,121 +1,132 @@
-# Stage 1: Build Vite assets
-FROM node:20-alpine AS node-builder
+# Build with --pull so that the base images carry the latest security fixes:
+#   docker build --pull -t <image>:<tag> .
+
+# ---- Stage 1: Vite assets ----
+FROM node:24-alpine AS assets
 
 WORKDIR /app
 
-# Copy only what Vite needs
-COPY package*.json vite.config.* postcss.config.* tailwind.config.* ./
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+
+COPY vite.config.js postcss.config.js tailwind.config.js ./
 COPY resources ./resources
+RUN npm run build
 
-RUN npm ci && npm run build
+# ---- Stage 2: PHP dependencies (Composer stays out of the final image) ----
+# Same PHP version as the runtime stage, so that Composer checks the right platform
+FROM php:8.4-cli-alpine AS vendor
 
-# Stage 2: PHP + Apache (Runtime)
+RUN apk add --no-cache unzip
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /app
+
+# gd and zip are missing in this stage only; the runtime stage installs them
+COPY composer.json composer.lock ./
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --no-scripts \
+    --no-autoloader \
+    --prefer-dist \
+    --ignore-platform-req=ext-gd \
+    --ignore-platform-req=ext-zip
+
+COPY app ./app
+COPY database ./database
+RUN composer dump-autoload --no-dev --no-scripts --optimize
+
+# ---- Stage 3: PHP + Apache runtime ----
 FROM php:8.4-apache
 
-# ---- Build args ----
 ARG USER=appuser
 ARG UID=1000
 ARG GID=1000
 
-# ---- System setup ----
+# Extensions. Afterwards everything needed only to build them is purged, compilers
+# included, keeping the shared libraries that PHP links to.
 RUN set -eux; \
+    runtimePackages="$(apt-mark showmanual)"; \
     apt-get update; \
+    apt-get upgrade -y; \
     apt-get install -y --no-install-recommends \
-        libzip-dev zip unzip curl \
-        libpng-dev libjpeg-dev libfreetype6-dev \
-        default-mysql-client; \
+        $PHPIZE_DEPS \
+        libfreetype6-dev \
+        libjpeg-dev \
+        libpng-dev \
+        libzip-dev; \
     docker-php-ext-configure gd --with-freetype --with-jpeg; \
-    docker-php-ext-install pdo_mysql zip gd; \
-    rm -rf /var/lib/apt/lists/*
+    docker-php-ext-install -j"$(nproc)" gd pdo_mysql zip; \
+    apt-mark auto '.*' > /dev/null; \
+    apt-mark manual $runtimePackages > /dev/null; \
+    apt-mark auto $PHPIZE_DEPS > /dev/null; \
+    { find /usr/local -type f -executable; echo /usr/lib/apache2/modules/libphp.so; } \
+        | xargs -r ldd 2>/dev/null \
+        | awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) next; gsub("^/(usr/)?", "", so); printf "*%s\n", so }' \
+        | sort -u \
+        | xargs -r dpkg-query --search \
+        | awk 'sub(":$", "", $1) { print $1 }' \
+        | sort -u \
+        | xargs -r apt-mark manual > /dev/null; \
+    apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false; \
+    rm -rf /var/lib/apt/lists/*; \
+    php -m | grep -qx gd; \
+    php -m | grep -qx pdo_mysql; \
+    php -m | grep -qx zip
 
-# ---- Enable Apache modules ----
-RUN a2enmod rewrite headers
+RUN groupadd -g "${GID}" "${USER}" \
+ && useradd -u "${UID}" -g "${GID}" -M -d /nonexistent -s /usr/sbin/nologin "${USER}"
 
-# ---- Create non-root user ----
-RUN groupadd -g ${GID} ${USER} \
- && useradd -u ${UID} -g ${GID} -m -s /bin/bash ${USER}
+# PHP and Apache configuration. Port 8080 needs no privileges.
+COPY docker/php/hardening.ini /usr/local/etc/php/conf.d/zz-hardening.ini
+COPY docker/apache/vhost.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/apache/hardening.conf /etc/apache2/conf-available/zz-hardening.conf
+RUN set -eux; \
+    mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"; \
+    : > /etc/apache2/ports.conf; \
+    a2enmod rewrite headers; \
+    a2disconf serve-cgi-bin; \
+    a2enconf zz-hardening
 
-# ---- Apache runs as non-root ----
-RUN sed -i "s/APACHE_RUN_USER=.*/APACHE_RUN_USER=${USER}/" /etc/apache2/envvars \
- && sed -i "s/APACHE_RUN_GROUP=.*/APACHE_RUN_GROUP=${USER}/" /etc/apache2/envvars
+# Runtime state goes to /tmp, so the root filesystem can be read-only
+ENV APACHE_RUN_USER=${USER} \
+    APACHE_RUN_GROUP=${USER} \
+    APACHE_RUN_DIR=/tmp \
+    APACHE_LOCK_DIR=/tmp \
+    APACHE_PID_FILE=/tmp/apache2.pid
 
-# ---- Set working directory ----
 WORKDIR /var/www/html
 
-# ---- Copy only composer files first ----
-COPY composer.json composer.lock /var/www/html/
+# The code belongs to root: the app user can read it but not change it
+COPY . .
+RUN rm -rf public/hot docker \
+ && chmod -R u=rwX,go=rX . \
+ && chown root:root .
 
-# ---- Install Composer ----
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=vendor /app/vendor ./vendor
+COPY --from=assets /app/public/build ./public/build
 
-# ---- Install PHP dependencies at build time (prod only) ----
-RUN composer install \
-    --no-dev \
-    --no-interaction \
-    --prefer-dist \
-    --optimize-autoloader \
-    --no-scripts
-
-# ---- Copy the rest of the application code ----
-COPY . /var/www/html
-
-RUN rm -f public/hot
-
-# ---- Copy built assets ----
-COPY --from=node-builder /app/public/build ./public/build
-
-# ---- Secure file permissions ----
+# Only storage is writable. The package manifest is generated here, because
+# bootstrap/cache is read-only at runtime.
 RUN set -eux; \
-    chmod -R 755 /var/www/html; \
-    find /var/www/html -type f -exec chmod 644 {} \; ; \
-    chown -R ${USER}:${USER} storage bootstrap/cache; \
-    chmod -R 775 storage bootstrap/cache
+    mkdir -p \
+        bootstrap/cache \
+        storage/app/private \
+        storage/app/public \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs; \
+    php artisan package:discover; \
+    rm -f storage/logs/*.log; \
+    chown -R "${USER}:${USER}" storage
 
-# ---- Create writable directories ----
-RUN mkdir -p \
-    /var/www/html/storage/logs \
-    /var/www/html/storage/framework/cache \
-    /var/www/html/storage/framework/sessions \
-    /var/www/html/storage/framework/views \
-    /var/www/html/bootstrap/cache \
-    /run \
-    /run/lock \
-    /run/apache2 \
- && chown -R ${USER}:${USER} \
-    /var/www/html/storage \
-    /var/www/html/bootstrap/cache \
-    /run \
-    /run/lock \
-    /run/apache2
+USER ${UID}:${GID}
 
-RUN chmod 700 /run /run/lock /run/apache2
+EXPOSE 8080
 
-# ---- Disable Apache PID file (required for non-root + read-only containers) ----
-RUN sed -i 's|^PidFile .*|PidFile /tmp/apache2.pid|' /etc/apache2/apache2.conf
-
-# ---- Disable PHP execution in uploads, storage, and cache ----
-RUN printf '%s\n' \
-    '<Directory "/var/www/html/public/uploads">' \
-    '    php_flag engine off' \
-    '    Options -ExecCGI -Indexes' \
-    '</Directory>' \
-    '<Directory "/var/www/html/storage">' \
-    '    php_flag engine off' \
-    '    Options -ExecCGI -Indexes' \
-    '</Directory>' \
-    '<Directory "/var/www/html/bootstrap/cache">' \
-    '    php_flag engine off' \
-    '    Options -ExecCGI -Indexes' \
-    '</Directory>' \
-    > /etc/apache2/conf-available/disable-php-writable.conf \
- && a2enconf disable-php-writable
-
-# ---- Apache document root ----
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
-RUN sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
-    /etc/apache2/sites-available/*.conf
-
-# ---- Switch to non-root user ----
-USER ${USER}
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=5 \
+    CMD curl -fsS -o /dev/null http://127.0.0.1:8080/up || exit 1
 
 CMD ["apache2-foreground"]

@@ -1,0 +1,72 @@
+# Copy to docker-compose.yml (gitignored), set the image and put the settings in .env
+# next to it. See "Deployment" in README.md.
+
+x-app: &app
+    image: your-registry/expense-tracker:latest
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ ALL ]
+    security_opt:
+        - no-new-privileges:true
+    pids_limit: 100
+    tmpfs:
+        - /tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777
+    volumes:
+        - expense-tracker-storage:/var/www/html/storage
+        # Holds the secrets, so they stay out of `docker inspect`
+        - ./.env:/var/www/html/.env:ro
+    networks:
+        - expense-tracker-network
+    logging:
+        driver: json-file
+        options:
+            max-size: 10m
+            max-file: "3"
+
+x-environment: &environment
+    TZ: Africa/Nairobi
+    APP_ENV: production
+    APP_DEBUG: "false"
+
+services:
+    app:
+        <<: *app
+        container_name: expense-tracker
+        mem_limit: 1g
+        environment:
+            <<: *environment
+            # Safe only while the port below is bound to loopback, where just the
+            # reverse proxy on this host can reach it
+            TRUSTED_PROXIES: "*"
+        ports:
+            - "127.0.0.1:9030:8080"
+        healthcheck:
+            test: [ "CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/up || exit 1" ]
+            interval: 30s
+            timeout: 10s
+            start_period: 15s
+            retries: 5
+
+    scheduler:
+        <<: *app
+        container_name: expense-tracker-scheduler
+        mem_limit: 512m
+        environment:
+            <<: *environment
+        # Created after the app, so that only one container fills a new storage volume
+        depends_on: [ app ]
+        command: [ "php", "artisan", "schedule:work" ]
+        healthcheck:
+            # The brackets keep the check from matching its own command line
+            test: [ "CMD-SHELL", "grep -qa 'schedule:wor[k]' /proc/[0-9]*/cmdline" ]
+            interval: 60s
+            timeout: 10s
+            retries: 3
+
+networks:
+    expense-tracker-network:
+        driver: bridge
+
+volumes:
+    expense-tracker-storage:
