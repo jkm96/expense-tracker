@@ -2,12 +2,12 @@
 .env
 .env.*
 !.env.example
-auth.json
-*.key
-*.pem
-*.sql
-*.sql.gz
-*.sqlite
+**/auth.json
+**/*.key
+**/*.pem
+**/*.sql
+**/*.sql.gz
+**/*.sqlite*
 
 # VCS and editor files
 .git
@@ -49,4 +49,4 @@ Dockerfile
 README.md
 package.xml
 .dockerignore
-*.log
+**/*.log
