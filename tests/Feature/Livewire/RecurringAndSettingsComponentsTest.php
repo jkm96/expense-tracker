@@ -72,6 +72,38 @@ class RecurringAndSettingsComponentsTest extends TestCase
         $this->assertSame(1, RecurringExpense::count());
     }
 
+    public function test_form_accepts_its_default_start_date(): void
+    {
+        $this->travelTo(now()->setTime(10, 15, 40)); // the default is rounded down to 10:15
+
+        Livewire::test(RecurringExpenseForm::class)
+            ->call('open')
+            ->set('name', 'coffee')
+            ->set('amount', 200)
+            ->set('category', 'food')
+            ->set('frequency', 'daily')
+            ->set('days', ['mon', 'tue'])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame(1, RecurringExpense::count());
+    }
+
+    public function test_form_edits_a_recurring_expense_that_has_already_started(): void
+    {
+        $recurring = $this->createRecurring();
+        $this->travel(10)->days();
+
+        Livewire::test(RecurringExpenseForm::class)
+            ->dispatch(AppEventListener::OPEN_RECURRING_FORM, recurringExpenseId: $recurring->id)
+            ->set('amount', 1300)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertEquals(1300, $recurring->fresh()->amount);
+        $this->assertTrue($recurring->fresh()->next_process_at->isFuture());
+    }
+
     public function test_toggle_and_delete(): void
     {
         $recurring = $this->createRecurring();

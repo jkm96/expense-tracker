@@ -148,6 +148,105 @@ class RecurringExpenseServiceTest extends TestCase
         $this->assertSame(1, Expense::where('recurring_expense_id', $recurring->id)->count());
     }
 
+    private function expenseDates(int $recurringId): array
+    {
+        return Expense::where('recurring_expense_id', $recurringId)->orderBy('date')->get()
+            ->map(fn ($expense) => Carbon::parse($expense->date)->toDateString())->all();
+    }
+
+    public function test_process_due_backfills_every_missed_occurrence(): void
+    {
+        $recurring = $this->service->create($this->user->id, $this->dailyData([
+            'start_date' => '2026-12-08 08:00:00', // Tuesday, an hour ago
+            'days' => ['sun', 'mon', 'tue', 'wed', 'thur', 'fri', 'sat'],
+        ]))->data;
+        $this->assertSame('2026-12-08 08:00:00', $recurring->fresh()->next_process_at->toDateTimeString());
+
+        // The scheduler was down until Friday morning
+        Carbon::setTestNow('2026-12-11 09:00:00');
+        $result = $this->service->processDue();
+
+        $this->assertSame(['processed' => 4, 'skipped' => 0, 'failed' => 0], $result->meta);
+        $this->assertSame(['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'], $this->expenseDates($recurring->id));
+        $this->assertSame('2026-12-12 08:00:00', $recurring->fresh()->next_process_at->toDateTimeString());
+        // One notification for creating it, one for the whole backfill
+        $this->assertSame(2, $this->user->notifications()->count());
+        $this->assertStringContainsString('4 missed occurrences', $this->user->notifications()->latest()->first()->data['message']);
+    }
+
+    public function test_a_late_weekly_run_keeps_its_weekday(): void
+    {
+        $recurring = $this->service->create($this->user->id, $this->dailyData([
+            'start_date' => '2026-12-14 08:00:00', // Monday
+            'frequency' => 'weekly', 'days' => [], 'dayOfWeek' => 'monday',
+        ]))->data;
+
+        Carbon::setTestNow('2026-12-16 10:00:00'); // processed two days late, on Wednesday
+        $this->service->processDue();
+
+        $this->assertSame(['2026-12-14'], $this->expenseDates($recurring->id));
+        $this->assertSame('2026-12-21 08:00:00', $recurring->fresh()->next_process_at->toDateTimeString());
+    }
+
+    public function test_an_existing_expense_for_the_date_still_moves_the_schedule_on(): void
+    {
+        $recurring = $this->service->create($this->user->id, $this->dailyData())->data;
+        Expense::create([
+            'user_id' => $this->user->id,
+            'recurring_expense_id' => $recurring->id,
+            'name' => 'Renamed Coffee',
+            'amount' => 200,
+            'category' => 'food',
+            'notes' => 'generated earlier',
+            'date' => '2026-12-09',
+        ]);
+
+        Carbon::setTestNow('2026-12-09 08:01:00');
+        $result = $this->service->processDue();
+
+        $this->assertSame(['processed' => 0, 'skipped' => 1, 'failed' => 0], $result->meta);
+        $this->assertSame(['2026-12-09'], $this->expenseDates($recurring->id));
+        $this->assertSame('2026-12-11 08:00:00', $recurring->fresh()->next_process_at->toDateTimeString());
+    }
+
+    public function test_resuming_does_not_backfill_the_paused_period(): void
+    {
+        $recurring = $this->service->create($this->user->id, $this->dailyData())->data; // Wed and Fri, 08:00
+        $this->service->toggleActive($this->user->id, $recurring->id);
+
+        Carbon::setTestNow('2026-12-16 09:00:00'); // Wednesday, after today's run time
+        $this->service->toggleActive($this->user->id, $recurring->id);
+
+        $recurring->refresh();
+        $this->assertTrue($recurring->is_active);
+        $this->assertSame('2026-12-18 08:00:00', $recurring->next_process_at->toDateTimeString());
+        $this->assertSame(0, $this->service->processDue()->meta['processed']);
+        $this->assertSame([], $this->expenseDates($recurring->id));
+    }
+
+    public function test_resuming_before_the_start_date_keeps_the_first_run(): void
+    {
+        $recurring = $this->service->create($this->user->id, $this->dailyData())->data; // starts Wed 08:00
+        $this->service->toggleActive($this->user->id, $recurring->id);
+        $this->service->toggleActive($this->user->id, $recurring->id);
+
+        $this->assertSame('2026-12-09 08:00:00', $recurring->fresh()->next_process_at->toDateTimeString());
+    }
+
+    public function test_editing_a_started_expense_schedules_from_now_without_backfilling(): void
+    {
+        $recurring = $this->service->create($this->user->id, $this->dailyData())->data;
+
+        Carbon::setTestNow('2026-12-20 12:00:00'); // Sunday, the start date is long past
+        $result = $this->service->update($this->user->id, $recurring->id, $this->dailyData(['amount' => 300]));
+
+        $this->assertTrue($result->succeeded());
+        $recurring->refresh();
+        $this->assertEquals(300, $recurring->amount);
+        $this->assertSame('2026-12-23 08:00:00', $recurring->next_process_at->toDateTimeString()); // Wednesday
+        $this->assertSame(0, $this->service->processDue()->meta['processed']);
+    }
+
     public function test_process_due_skips_inactive_expenses(): void
     {
         $recurring = $this->service->create($this->user->id, $this->dailyData())->data;

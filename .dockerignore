@@ -2,6 +2,12 @@
 .env
 .env.*
 !.env.example
+auth.json
+*.key
+*.pem
+*.sql
+*.sql.gz
+*.sqlite
 
 # VCS and editor files
 .git
@@ -11,6 +17,7 @@
 .zed
 .fleet
 .nova
+.claude
 
 # Rebuilt inside the image (composer install --no-dev, node build stage)
 vendor
@@ -36,7 +43,10 @@ bootstrap/cache/*.php
 tests
 phpunit.xml
 .phpunit.result.cache
-docker-compose.yml
+docker-compose*.yml
+compose*.yml
 Dockerfile
+README.md
+package.xml
 .dockerignore
 *.log

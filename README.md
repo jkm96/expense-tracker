@@ -7,7 +7,7 @@
 The **Expense Tracker** is a simple web application to track and categorize daily expenses. Users can manage their expenses with CRUD operations, view detailed analytics, and filter expenses by monthly and yearly summaries. The app provides a dynamic dashboard with charts for better visualization of spending habits.
 
 ## Tech Stack
-- **Framework:** Laravel 11.32
+- **Framework:** Laravel 13
 - **Database:** MySQL
 - **Frontend:** Blade templates, Livewire, Alpine.js
 
@@ -107,10 +107,10 @@ public function boot(ExpenseServiceInterface $expenseService): void
 
 ### Prerequisites
 Ensure you have the following installed:
-- PHP (>=8.2)
+- PHP (>=8.4)
 - Composer
 - MySQL
-- Node.js (for frontend assets)
+- Node.js 20.19+ (for frontend assets; the Docker image builds with 24)
 - Laravel Livewire (For frontend components)
 - Alpine Js
 
@@ -180,6 +180,34 @@ docker run --rm -u $(id -u):$(id -g) -v "$PWD":/app -w /app php:8.4-cli php arti
 - `tests/Unit`: `ServiceResponse`, `BaseService::execute()` and the schedule calculations in `ExpenseHelper`
 - `tests/Feature/Services`: one test class per service (success, failure and ownership paths)
 - `tests/Feature/Livewire`: the expense, recurring expense and settings components
+
+## Deployment
+
+The Docker image runs Apache as a non-root user on port 8080, with a read-only root filesystem. Only `storage` is writable.
+
+```bash
+docker build --pull -t your-registry/expense-tracker:<tag> .
+cp docker-compose.example.yml docker-compose.yml   # then set the image
+docker compose up -d
+docker compose exec app php artisan migrate --force
+```
+
+- **Settings** come from the `.env` next to `docker-compose.yml`. The container user (uid 1000) must be able to read it. If uid 1000 owns the file, run `chmod 600 .env`.
+- **Reverse proxy:** port 9030 is published on `127.0.0.1` only, so run the proxy on the same host and terminate TLS (and set HSTS) there. It must pass the original host and overwrite the forwarded headers. `X-Forwarded-Host` is ignored. For nginx:
+
+  ```nginx
+  location / {
+      proxy_pass http://127.0.0.1:9030;
+      proxy_set_header Host              $host;
+      proxy_set_header X-Forwarded-For   $remote_addr;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_set_header X-Forwarded-Port  $server_port;
+  }
+  ```
+
+- **`TRUSTED_PROXIES`** is `*` in the compose file, which is safe only while the port is bound to loopback. If you publish it more widely, list the proxy's address instead.
+- **Seeding** creates the admin account only when `SEED_ADMIN_PASSWORD` is set.
+- **Security updates:** run `composer audit` and `npm audit`, and rebuild with `--pull` regularly to pick up base image fixes.
 
 ## Usage Instructions
 1. Register a new account or log in.

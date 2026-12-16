@@ -152,4 +152,72 @@ class AuthServiceTest extends TestCase
         $this->assertSame($known->message, $unknown->message);
         $this->assertSame(1, DB::table('password_reset_tokens')->count());
     }
+
+    public function test_login_is_limited_per_account(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('secret123')]);
+
+        foreach (range(1, 5) as $ignored) {
+            $this->assertSame('Invalid credentials!', $this->service->login($user->email, 'wrong-password')->message);
+        }
+
+        // Case and padding must not open a new allowance, and the right password is refused too
+        $blocked = $this->service->login(' ' . strtoupper($user->email), 'secret123');
+        $this->assertStringStartsWith('Too many attempts.', $blocked->message);
+        $this->assertGuest();
+
+        $this->travel(61)->seconds();
+        $this->assertTrue($this->service->login($user->email, 'secret123')->succeeded());
+    }
+
+    public function test_a_successful_login_resets_the_account_limit(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('secret123')]);
+
+        foreach (range(1, 2) as $ignored) {
+            foreach (range(1, 4) as $alsoIgnored) {
+                $this->service->login($user->email, 'wrong-password');
+            }
+            $this->assertTrue($this->service->login($user->email, 'secret123')->succeeded());
+        }
+    }
+
+    public function test_login_is_limited_per_ip_across_accounts(): void
+    {
+        foreach (range(1, 30) as $i) {
+            $this->assertSame('Invalid credentials!', $this->service->login("user{$i}", 'wrong-password')->message);
+        }
+
+        $this->assertStringStartsWith('Too many attempts.', $this->service->login('user31', 'wrong-password')->message);
+    }
+
+    public function test_registration_is_limited_per_ip(): void
+    {
+        foreach (range(1, 10) as $i) {
+            $this->assertTrue($this->service->registerUser(
+                ['username' => "user{$i}", 'email' => "user{$i}@example.com", 'password' => 'secret12345']
+            )->succeeded());
+        }
+
+        $blocked = $this->service->registerUser(
+            ['username' => 'user11', 'email' => 'user11@example.com', 'password' => 'secret12345']
+        );
+        $this->assertStringStartsWith('Too many attempts.', $blocked->message);
+        $this->assertSame(10, User::count());
+    }
+
+    public function test_reset_requests_are_limited_per_ip(): void
+    {
+        foreach (range(1, 10) as $i) {
+            $this->assertTrue($this->service->sendPasswordResetLink("nobody{$i}@example.com")->succeeded());
+            $this->assertSame('Invalid or expired token.', $this->service->resetPassword(
+                ['email' => "nobody{$i}@example.com", 'password' => 'newpass1234', 'token' => 'nope']
+            )->message);
+        }
+
+        $this->assertStringStartsWith('Too many attempts.', $this->service->sendPasswordResetLink('a@example.com')->message);
+        $this->assertStringStartsWith('Too many attempts.', $this->service->resetPassword(
+            ['email' => 'a@example.com', 'password' => 'newpass1234', 'token' => 'nope']
+        )->message);
+    }
 }

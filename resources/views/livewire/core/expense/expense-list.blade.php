@@ -7,7 +7,8 @@
     </x-page-header>
 
     <!-- Filters -->
-    <x-card class="mb-4" x-data="{ more: @js(filled($from) || filled($to) || $sort !== 'newest') }">
+    {{-- Js::from() instead of the js directive: Blade does not compile directives in component attributes --}}
+    <x-card class="mb-4" x-data="{ more: {{ Js::from(filled($from) || filled($to) || $sort !== 'newest') }} }">
         <div class="flex flex-col gap-3 sm:flex-row">
             <div class="flex-1">
                 <label for="expense-search" class="sr-only">Search expenses</label>

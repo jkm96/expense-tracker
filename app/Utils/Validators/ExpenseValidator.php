@@ -36,12 +36,18 @@ class ExpenseValidator
         ];
     }
 
-    public static function recurringExpenseRules($frequency)
+    /**
+     * A new recurring expense starts now (to the minute) or later; an edit may keep
+     * a start date that has passed, as its next run is then calculated from now.
+     */
+    public static function recurringExpenseRules($frequency, bool $isUpdate = false)
     {
         return [
             'name' => 'required|string|max:255',
             'amount' => 'required|numeric|min:0',
-            'start_date' => ['required', 'date', 'after_or_equal:now'],
+            'start_date' => $isUpdate
+                ? ['required', 'date']
+                : ['required', 'date', 'after_or_equal:' . now()->startOfMinute()->toDateTimeString()],
             'category' => ['required', Rule::in(ExpenseCategory::cases())],
             'frequency' => ['required', Rule::in(ExpenseFrequency::cases())],
             'days' => $frequency === ExpenseFrequency::DAILY->value ? 'required|array|min:1' : 'nullable',
