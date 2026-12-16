@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Livewire\Concerns\HandlesServiceResponse;
 use App\Services\Auth\AuthServiceInterface;
+use Illuminate\Validation\Rules;
 use Livewire\Component;
 
 class ResetPassword extends Component
@@ -23,8 +24,8 @@ class ResetPassword extends Component
     public function resetPassword(AuthServiceInterface $authService)
     {
         $this->validate([
-            'email' => 'required|email|exists:users,email',
-            'password' => 'required|min:6|confirmed',
+            'email' => 'required|email',
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'token' => 'required',
         ]);
 

@@ -26,6 +26,7 @@ use App\Services\Reminder\ExpenseReminderServiceInterface;
 use App\Services\Session\SessionService;
 use App\Services\Session\SessionServiceInterface;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -50,6 +51,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Password::defaults(fn () => Password::min(10)->letters()->numbers());
+
         $models = [
             Expense::class,
             User::class,

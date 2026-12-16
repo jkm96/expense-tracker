@@ -110,6 +110,9 @@ return [
 
     'key' => env('APP_KEY'),
 
+    // Password for the account created by UserSeeder; without it the account is skipped
+    'seed_admin_password' => env('SEED_ADMIN_PASSWORD'),
+
     'previous_keys' => [
         ...array_filter(
             explode(',', env('APP_PREVIOUS_KEYS', ''))

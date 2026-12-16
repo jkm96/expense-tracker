@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 
@@ -21,9 +22,22 @@ class AuthService extends BaseService implements AuthServiceInterface
 {
     private const RESET_LINK_SENT = 'A password reset link has been sent to your email';
 
+    /**
+     * Attempts allowed per window, as [attempts, seconds].
+     */
+    private const LOGIN_LIMIT = [5, 60];
+    private const LOGIN_IP_LIMIT = [30, 60];
+    private const REGISTER_LIMIT = [10, 3600];
+    private const RESET_LINK_LIMIT = [10, 600];
+    private const RESET_PASSWORD_LIMIT = [10, 600];
+
     public function registerUser(array $data): ServiceResponse
     {
         return $this->execute(function () use ($data) {
+            if ($limited = $this->throttle('register', self::REGISTER_LIMIT)) {
+                return $limited;
+            }
+
             $user = User::create([
                 'username' => $data['username'],
                 'email' => $data['email'],
@@ -79,6 +93,14 @@ class AuthService extends BaseService implements AuthServiceInterface
     public function login(string $identifier, string $password): ServiceResponse
     {
         return $this->execute(function () use ($identifier, $password) {
+            // Both are counted before the password check, so parallel guesses count too
+            $account = Str::lower(Str::transliterate(trim($identifier)));
+            $limited = $this->throttle('login', self::LOGIN_IP_LIMIT)
+                ?? $this->throttle('login-account', self::LOGIN_LIMIT, $account);
+            if ($limited) {
+                return $limited;
+            }
+
             $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
             $credentials = [$field => $identifier, 'password' => $password, 'is_email_verified' => 1, 'is_active' => 1];
 
@@ -86,6 +108,7 @@ class AuthService extends BaseService implements AuthServiceInterface
                 return $this->error('Invalid credentials!');
             }
 
+            RateLimiter::clear($this->throttleKey('login-account', $account));
             session()->regenerate();
 
             $userId = Auth::id();
@@ -130,6 +153,10 @@ class AuthService extends BaseService implements AuthServiceInterface
     public function resetPassword(array $data): ServiceResponse
     {
         return $this->execute(function () use ($data) {
+            if ($limited = $this->throttle('reset-password', self::RESET_PASSWORD_LIMIT)) {
+                return $limited;
+            }
+
             // The broker checks the hashed token and its expiry (config auth.passwords.users.expire)
             $status = Password::broker()->reset(
                 [
@@ -154,6 +181,11 @@ class AuthService extends BaseService implements AuthServiceInterface
     public function sendPasswordResetLink(string $email): ServiceResponse
     {
         return $this->execute(function () use ($email) {
+            // Per IP, whether or not the email exists
+            if ($limited = $this->throttle('reset-link', self::RESET_LINK_LIMIT)) {
+                return $limited;
+            }
+
             $email = trim($email);
             $user = User::where('email', $email)->first();
 
@@ -180,5 +212,30 @@ class AuthService extends BaseService implements AuthServiceInterface
 
             return null;
         }, 'Unable to send the password reset link.', [], [], self::RESET_LINK_SENT);
+    }
+
+    /**
+     * Counts an attempt by this IP (and $subject, if given). Returns an error
+     * response once the limit is used up, null otherwise.
+     */
+    private function throttle(string $action, array $limit, string $subject = ''): ?ServiceResponse
+    {
+        [$maxAttempts, $seconds] = $limit;
+        $key = $this->throttleKey($action, $subject);
+
+        if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+            $wait = max(1, RateLimiter::availableIn($key));
+
+            return $this->error("Too many attempts. Please try again in {$wait} seconds.");
+        }
+
+        RateLimiter::hit($key, $seconds);
+
+        return null;
+    }
+
+    private function throttleKey(string $action, string $subject = ''): string
+    {
+        return "auth:{$action}:" . hash('sha256', $subject . '|' . request()->ip());
     }
 }

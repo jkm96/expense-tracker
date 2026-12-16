@@ -16,12 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Trust X-Forwarded-* only from the reverse proxy: set TRUSTED_PROXIES to its
         // address(es), comma separated. '*' is only safe when the app port is not
         // reachable except through the proxy (e.g. published on 127.0.0.1).
-        $trustedProxies = env('TRUSTED_PROXIES', '*');
+        $trustedProxies = env('TRUSTED_PROXIES', '');
 
         $middleware->trustProxies(
-            at: $trustedProxies === '*' ? '*' : array_map('trim', explode(',', $trustedProxies)),
+            at: $trustedProxies === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', (string) $trustedProxies)))),
+            // X-Forwarded-Host is not trusted: it would let a client choose the host in emailed links
             headers: RequestAlias::HEADER_X_FORWARDED_FOR |
-            RequestAlias::HEADER_X_FORWARDED_HOST |
             RequestAlias::HEADER_X_FORWARDED_PROTO |
             RequestAlias::HEADER_X_FORWARDED_PORT
         );
